@@ -1,1 +1,1629 @@
-abc
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌟 爱豆模拟器 Idol Simulator v3</title>
+<style>
+  :root{
+    --bg1:#14092b; --bg2:#2a1250; --bg3:#3b1a6e;
+    --accent:#ff5e9c; --accent2:#ff8ab5;
+    --purple:#a78bfa; --blue:#7dd3fc;
+    --gold:#fbbf24; --green:#4ade80; --red:#f87171;
+    --card:rgba(255,255,255,.06); --card-br:rgba(255,255,255,.14);
+    --txt:#f3eaff; --sub:#b9a6e0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,var(--bg3),transparent),
+               radial-gradient(1000px 500px at 90% 0%,#4c1d95,transparent),
+               linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--txt); min-height:100vh;}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 2px,transparent 2px 90px);}
+  .stage-lights{position:fixed;top:0;left:0;right:0;height:120px;z-index:0;pointer-events:none;overflow:hidden}
+  .beam{position:absolute;top:-40px;width:120px;height:200px;filter:blur(18px);opacity:.3;border-radius:50%;
+    animation:swing 5s ease-in-out infinite alternate;transform-origin:top center}
+  .beam.b1{left:8%;background:var(--accent)} .beam.b2{left:45%;background:var(--purple);animation-delay:.8s}
+  .beam.b3{left:80%;background:var(--blue);animation-delay:1.6s}
+  @keyframes swing{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:16px 16px 60px}
+
+  .card{background:var(--card);border:1px solid var(--card-br);border-radius:16px;padding:16px;
+    backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  h1,h2,h3{font-weight:800}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-size:14px;font-weight:700;transition:.15s;color:#fff}
+  button:active{transform:scale(.96)}
+  .btn-main{background:linear-gradient(135deg,var(--accent),#c026d3);padding:12px 26px;font-size:16px}
+  .btn-main:hover{filter:brightness(1.12)}
+  .btn-ghost{background:rgba(255,255,255,.08);border:1px solid var(--card-br);padding:10px 18px}
+  .btn-ghost:hover{background:rgba(255,255,255,.16)}
+  .btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+  .save-state{font-size:12.5px;color:var(--sub);margin-top:10px;max-width:420px;line-height:1.6}
+  button:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(.6)}
+  .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;
+    background:rgba(255,255,255,.1);border:1px solid var(--card-br)}
+
+  /* 标题 */
+  #screen-title{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;z-index:1}
+  .title-logo{font-size:58px;letter-spacing:6px;
+    background:linear-gradient(135deg,var(--accent),var(--purple),var(--blue));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 40px rgba(255,94,156,.35);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{50%{filter:brightness(1.3)}}
+  .title-sub{color:var(--sub);margin:14px 0 26px;font-size:15px;line-height:1.9}
+  .spot{width:190px;height:190px;margin-bottom:6px;border-radius:50%;
+    background:radial-gradient(circle at 50% 40%,rgba(255,138,181,.5),rgba(167,139,250,.15) 60%,transparent 75%);
+    display:flex;align-items:center;justify-content:center;font-size:84px;animation:bob 3s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-10px)}}
+  .feat-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:24px;max-width:680px}
+  .feat-chips span{font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--card-br);color:var(--sub)}
+
+  /* 创建 */
+  #screen-create{display:none}
+  .create-box{max-width:720px;margin:24px auto}
+  .step-title{font-size:21px;margin-bottom:14px;color:var(--accent2)}
+  .opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+  .opt{background:var(--card);border:2px solid var(--card-br);border-radius:14px;padding:14px;cursor:pointer;transition:.15s;text-align:center}
+  .opt:hover{border-color:var(--purple)}
+  .opt.sel{border-color:var(--accent);background:rgba(255,94,156,.14);box-shadow:0 0 14px rgba(255,94,156,.3)}
+  .opt .ico{font-size:30px} .opt .nm{font-weight:800;margin:6px 0 4px} .opt .ds{font-size:12px;color:var(--sub);line-height:1.5}
+  input[type=text],textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--card-br);
+    background:rgba(0,0,0,.25);color:#fff;font-size:15px;outline:none;font-family:inherit}
+  input[type=text]:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:64px}
+  .color-row{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;align-items:center}
+  .color-dot{width:36px;height:36px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.15s}
+  .color-dot:hover{transform:scale(1.15)} .color-dot.sel{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.5)}
+  .avatar-upload{display:flex;align-items:center;gap:14px;margin:12px 0}
+  .avatar-preview{width:72px;height:72px;border-radius:50%;font-size:38px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent),var(--purple));overflow:hidden;flex-shrink:0;box-shadow:0 0 16px rgba(255,94,156,.4)}
+  .avatar-preview img,.avatar-preview canvas{width:100%;height:100%;object-fit:cover;display:block}
+  .pt-row{display:flex;align-items:center;gap:10px;margin:8px 0;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 12px}
+  .pt-row .nm{width:64px;font-weight:700}
+  .pt-btn{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.12);font-size:16px}
+  .pt-btn:hover{background:var(--accent)}
+  .pt-val{width:30px;text-align:center;font-weight:800;font-size:17px;color:var(--gold)}
+  .pt-cap{font-size:11px;color:var(--sub);margin-left:6px}
+  .nav-row{display:flex;justify-content:space-between;margin-top:22px}
+  .step-dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+  .sdot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15)}
+  .sdot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+  /* 游戏 */
+  #screen-game{display:none}
+  .hero{position:relative;border-radius:18px;padding:18px 20px;margin-bottom:14px;overflow:hidden;
+    background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),var(--card);
+    border:1px solid var(--card-br)}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;
+    background:radial-gradient(circle,var(--accent),transparent 70%);opacity:.22;filter:blur(10px)}
+  .hero-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+  .avatar{width:64px;height:64px;border-radius:50%;font-size:34px;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;flex-shrink:0;position:relative;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--purple));
+    box-shadow:0 0 20px color-mix(in srgb,var(--accent) 60%,transparent)}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .hero .name{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .hero .sub{color:var(--sub);font-size:13px;margin-top:2px}
+  .fanclub-tag{font-size:12px;padding:3px 10px;border-radius:999px;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .hero .spacer{flex:1}
+  .hud-num{background:rgba(0,0,0,.28);border:1px solid var(--card-br);border-radius:12px;padding:8px 14px;text-align:center;min-width:82px}
+  .hud-num .lb{font-size:11px;color:var(--sub)} .hud-num .vl{font-size:16px;font-weight:800}
+  .week-banner{text-align:center;margin:4px 0 12px}
+  .week-banner .ph{font-size:22px;font-weight:800;
+    background:linear-gradient(90deg,var(--gold),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .week-banner .wk{font-size:13px;color:var(--sub)}
+  .ap-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 4px}
+  .ap-dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.15);transition:.3s}
+  .ap-dot.on{background:linear-gradient(135deg,var(--accent),var(--gold));box-shadow:0 0 8px var(--accent)}
+
+  .layout{display:grid;grid-template-columns:290px 1fr 310px;gap:16px;align-items:start}
+  @media(max-width:1020px){.layout{grid-template-columns:1fr}}
+
+  .bar{margin:9px 0}
+  .bar .t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+  .bar .t b{color:var(--gold)}
+  .track{height:10px;background:rgba(0,0,0,.35);border-radius:99px;overflow:hidden}
+  .fill{height:100%;border-radius:99px;transition:width .5s ease}
+  .f-pink{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .f-purple{background:linear-gradient(90deg,#8b5cf6,var(--purple))}
+  .f-gold{background:linear-gradient(90deg,#d97706,var(--gold))}
+  .f-green{background:linear-gradient(90deg,#16a34a,var(--green))}
+  .f-red{background:linear-gradient(90deg,#dc2626,var(--red))}
+  .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .mini{background:rgba(0,0,0,.22);border-radius:10px;padding:8px;text-align:center}
+  .mini .lb{font-size:11px;color:var(--sub)} .mini .vl{font-weight:800;font-size:15px;color:var(--gold)}
+
+  .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.07);font-size:13px;font-weight:700;color:var(--sub);
+    border:1px solid transparent;display:flex;align-items:center;gap:5px}
+  .tab.on{background:linear-gradient(135deg,var(--accent),#c026d3);color:#fff;box-shadow:0 4px 14px rgba(255,94,156,.35)}
+  .tab .badge{background:var(--red);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;
+    display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+  .panel{display:none} .panel.on{display:block}
+
+  .actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+  .act{background:var(--card);border:1px solid var(--card-br);border-radius:14px;padding:12px;text-align:left;color:#fff;position:relative}
+  .act:hover:not(:disabled){border-color:var(--accent);background:rgba(255,94,156,.1);transform:translateY(-2px)}
+  .act .ico{font-size:24px} .act .nm{font-weight:800;margin:4px 0 2px;font-size:14px}
+  .act .ds{font-size:11px;color:var(--sub);line-height:1.5}
+  .act .cost{position:absolute;top:8px;right:10px;font-size:11px;color:var(--gold)}
+  .act .play{position:absolute;bottom:8px;right:10px;font-size:10px;color:var(--accent2);font-weight:800}
+
+  /* 微博 */
+  .composer{background:rgba(0,0,0,.22);border-radius:14px;padding:12px;margin-bottom:14px}
+  .composer .row2{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .media-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px dashed var(--card-br);
+    border-radius:10px;padding:7px 12px;font-size:12px;cursor:pointer;color:var(--sub)}
+  .media-chip:hover{border-color:var(--accent);color:var(--accent2)}
+  .media-preview{margin-top:10px;position:relative;display:inline-block}
+  .media-preview img{max-height:150px;border-radius:10px;display:block}
+  .media-preview video{max-height:150px;border-radius:10px;display:block}
+  .media-preview .rm{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;
+    background:var(--red);font-size:12px;display:flex;align-items:center;justify-content:center}
+  .hint{font-size:11px;color:var(--sub);margin-top:6px;line-height:1.6}
+  .btn-send{background:linear-gradient(135deg,var(--accent),#c026d3);padding:9px 20px}
+  .post{background:rgba(0,0,0,.22);border-radius:14px;padding:12px;margin-bottom:12px}
+  .post .phead{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;margin-bottom:6px}
+  .post .ptext{font-size:14px;line-height:1.7;white-space:pre-wrap}
+  .post img.pimg{max-width:100%;max-height:260px;border-radius:10px;margin-top:8px;display:block}
+  .post video.pvideo{max-width:100%;max-height:260px;border-radius:10px;margin-top:8px;display:block}
+  .pfoot{display:flex;gap:14px;color:var(--sub);font-size:12px;margin-top:8px;flex-wrap:wrap;align-items:center}
+  .pfoot .pbtn{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:4px 8px;border-radius:8px}
+  .pfoot .pbtn:hover{background:rgba(255,255,255,.08)}
+  .pfoot .pbtn.on{color:var(--accent)}
+  .comments{margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);padding-top:8px}
+  .comment{font-size:12.5px;margin:8px 0;line-height:1.6}
+  .comment .ctop{display:flex;gap:8px;align-items:flex-start}
+  .comment .cwho{color:var(--purple);font-weight:700;flex-shrink:0}
+  .comment .ct{flex:1;color:#e7dcff}
+  .comment .clike{font-size:11px;color:var(--sub);flex-shrink:0}
+  .comment .reply-btn{font-size:11px;color:var(--accent2);background:none;padding:2px 6px;flex-shrink:0}
+  .comment .myreply{margin-top:5px;margin-left:26px;background:rgba(255,255,255,.08);border-left:2px solid var(--accent);
+    padding:6px 9px;border-radius:6px;font-size:12px}
+  .comment .fanback{margin-top:4px;margin-left:26px;font-size:11.5px;color:var(--blue)}
+  .reply-input{display:flex;gap:6px;margin-top:6px;margin-left:26px}
+  .reply-input input{flex:1;padding:6px 10px;font-size:12px;border-radius:8px}
+  .reply-input button{background:var(--accent);padding:5px 12px;font-size:12px;border-radius:8px}
+
+  /* 泡泡 */
+  .bubble-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(167,139,250,.12);
+    border:1px solid rgba(167,139,250,.3);border-radius:12px;padding:10px 14px;font-size:12.5px;margin-bottom:12px}
+  .msg{display:flex;gap:10px;margin-bottom:14px;align-items:flex-start}
+  .msg .mava{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:18px;flex-shrink:0;background:linear-gradient(135deg,#6d28d9,#4c1d95)}
+  .msg .mbody{flex:1;min-width:0}
+  .msg .mwho{font-size:12px;color:var(--sub);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ftag{font-size:10px;padding:1px 7px;border-radius:999px;font-weight:700}
+  .t-唯粉{background:rgba(255,94,156,.2);color:var(--accent2)} .t-事业粉{background:rgba(251,191,36,.2);color:var(--gold)}
+  .t-毒唯{background:rgba(248,113,113,.2);color:var(--red)} .t-路人粉{background:rgba(125,211,252,.2);color:var(--blue)}
+  .t-梦女{background:rgba(167,139,250,.2);color:var(--purple)} .t-私生饭{background:rgba(255,255,255,.12);color:var(--sub)}
+  .t-站姐{background:rgba(74,222,128,.2);color:var(--green)}
+  .msg .mtext{background:rgba(255,255,255,.09);border-radius:4px 14px 14px 14px;padding:9px 12px;font-size:13.5px;line-height:1.6;display:inline-block}
+  .msg .macts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .qreply{background:rgba(255,255,255,.09);border:1px solid var(--card-br);padding:5px 11px;font-size:12px;border-radius:999px}
+  .qreply:hover{background:var(--accent);border-color:var(--accent)}
+  .myreply{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:14px 4px 14px 14px;
+    padding:8px 12px;font-size:13px;display:inline-block;margin-top:6px;max-width:90%}
+  .fanreact{font-size:12px;color:var(--purple);margin-top:5px}
+  .quota-out{font-size:12px;color:var(--sub);padding:6px 0}
+
+  #log{max-height:480px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  .log-item{background:rgba(0,0,0,.22);border-left:3px solid var(--purple);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.6}
+  .log-item.good{border-color:var(--green)} .log-item.bad{border-color:var(--red)} .log-item.star{border-color:var(--gold)}
+
+  .hot-item{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px dashed rgba(255,255,255,.1);font-size:13px}
+  .hot-rank{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .hr1{background:#ef4444}.hr2{background:#f97316}.hr3{background:#eab308}.hrn{background:rgba(255,255,255,.12)}
+  .hot-item.me{color:var(--accent2);font-weight:700}
+  .fanmood-box{display:flex;align-items:center;gap:12px}
+  .fanmood-emoji{font-size:34px}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding:20px 0}
+  .save-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+
+  /* 弹窗 */
+  .overlay{position:fixed;inset:0;background:rgba(10,5,25,.8);backdrop-filter:blur(6px);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+  .overlay.on{display:flex}
+  .modal{max-width:560px;width:100%;background:linear-gradient(160deg,#2b1554,#1c0e3d);
+    border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:zoom .25s ease}
+  @keyframes zoom{from{transform:scale(.9);opacity:0}}
+  .modal h3{color:var(--accent2);margin-bottom:10px;font-size:19px}
+  .modal p{line-height:1.8;font-size:14px}
+  .choice-row{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .choice{text-align:left;background:rgba(255,255,255,.08);border:1px solid var(--card-br);padding:12px 16px;border-radius:12px;color:#fff;font-size:14px;line-height:1.5}
+  .choice:hover{background:rgba(255,94,156,.18);border-color:var(--accent)}
+  .end-emoji{font-size:70px;text-align:center;margin-bottom:8px}
+  .end-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}
+  .toast-box{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:rgba(20,10,45,.92);border:1px solid var(--accent);border-radius:12px;padding:10px 20px;font-size:14px;font-weight:700;
+    animation:fade 3s forwards;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:80vw}
+  @keyframes fade{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+  .foot-note{margin-top:18px;text-align:center;color:var(--sub);font-size:12px}
+
+  /* 小游戏 */
+  #ov-game .modal{max-width:700px}
+  .mg-wrap{position:relative;margin:10px 0}
+  #mg-canvas{width:100%;max-width:660px;display:block;border-radius:14px;background:#160a2e;touch-action:none}
+  .mg-touch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .mg-key{background:rgba(255,255,255,.1);border:1px solid var(--card-br);border-radius:12px;padding:14px 0;font-size:20px;font-weight:800;user-select:none}
+  .mg-key:active{background:var(--accent)}
+  .mg-foot{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+  .mg-foot .sc{font-weight:800;color:var(--gold)}
+  .mg-foot .cb{color:var(--accent2);font-weight:800}
+  .mg-tip{font-size:12px;color:var(--sub);line-height:1.7}
+
+  /* 商场（普通列表：看价格、点购买） */
+  .shop-list{max-height:52vh;overflow-y:auto;margin:6px 0 4px;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+  .shop-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.055);
+    border:1px solid var(--card-br);border-radius:12px;padding:10px 12px}
+  .shop-item .ii{font-size:24px;flex-shrink:0;width:30px;text-align:center}
+  .shop-item .txt{flex:1;min-width:0}
+  .shop-item .inm{font-size:13.5px;font-weight:700}
+  .shop-item .ids{font-size:11.5px;color:var(--sub);margin-top:2px}
+  .shop-item .ip{font-size:12.5px;color:var(--gold);font-weight:800;flex-shrink:0}
+  .shop-item .buy{border:none;border-radius:10px;padding:7px 14px;font-size:12.5px;font-weight:700;
+    font-family:inherit;cursor:pointer;color:#fff;flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--purple))}
+  .shop-item .buy:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
+  .shop-wallet{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;
+    font-size:13px;color:var(--sub)}
+  .shop-wallet b{color:var(--gold);font-size:15px}
+</style>
+</head>
+<body>
+
+<div class="stage-lights"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div></div>
+
+<!-- ============ 标题 ============ -->
+<div id="screen-title">
+  <div class="spot">🎤</div>
+  <h1 class="title-logo">爱豆模拟器</h1>
+  <div class="title-sub">从无名练习生到舞台中心 —— 沉浸式偶像养成模拟</div>
+  <div class="feat-chips">
+    <span>🎮 4 种小游戏（可跳过）</span><span>📱 微博图文/评论/转发</span><span>🫧 泡泡私信选择性回复</span>
+    <span>🛍️ 模拟商场</span><span>💄 SPA 小游戏</span><span>🏆 多结局</span>
+  </div>
+  <button class="btn-main" onclick="startCreate()">✨ 开始新游戏</button>
+  <div style="height:14px"></div>
+  <button class="btn-ghost" id="btn-load" onclick="loadSave()">📂 读取存档</button>
+  <div id="save-state" class="save-state">正在检测存档…</div>
+  <div class="foot-note">通识课大作业 · 纯前端网页作品 · 进度自动保存在这个浏览器里<br>
+    <span style="opacity:.75">下次用同一台电脑、同一个浏览器打开本页，会自动接着上次的进度</span></div>
+</div>
+
+<!-- ============ 创建 ============ -->
+<div id="screen-create" class="wrap">
+  <div class="create-box card">
+    <div class="step-dots" id="step-dots"></div>
+    <div id="cstep1">
+      <div class="step-title">① 你的艺名是？</div>
+      <input type="text" id="inp-name" maxlength="8" placeholder="输入你的艺名（最多 8 个字）">
+      <div class="step-title" style="margin-top:18px">② 选择性别</div>
+      <div class="opt-grid" id="opt-gender"></div>
+      <div class="step-title" style="margin-top:18px">③ 上传形象照片（可选）</div>
+      <div class="avatar-upload">
+        <div class="avatar-preview" id="c-ava">🌟</div>
+        <div>
+          <label class="media-chip" style="display:inline-flex">📷 选择本地照片<input type="file" id="inp-avatar" accept="image/*" hidden></label>
+          <div class="hint">这张照片只作为你的头像显示。不上传也没关系，会用你的艺名首字代替。</div>
+        </div>
+      </div>
+    </div>
+    <div id="cstep2" style="display:none">
+      <div class="step-title">④ 选择团队定位<span class="tag" style="color:var(--gold)">可多选</span></div>
+      <div class="hint">可同时选择多个定位打造人设；选 1 个享受 100% 加成，多选时第 2/3/4 个定位加成为 70%/50%/35%</div>
+      <div class="opt-grid" id="opt-pos"></div>
+      <div class="step-title" style="margin-top:18px">⑤ 签约哪家公司？</div>
+      <div class="opt-grid" id="opt-comp"></div>
+    </div>
+    <div id="cstep3" style="display:none">
+      <div class="step-title">⑥ 你的粉丝团叫什么？<span class="tag" style="color:var(--sub)">选填</span></div>
+      <input type="text" id="inp-fanclub" maxlength="10" placeholder="例如：小星星 / 追光者（留空则默认「小星星」）">
+      <div class="step-title" style="margin-top:18px">⑦ 选择你的应援色<span class="tag" style="color:var(--sub)">选填</span></div>
+      <div class="color-row" id="opt-color"></div>
+      <div class="color-row">
+        <label class="media-chip" style="display:inline-flex;gap:8px">🎨 自定义调色
+          <input type="color" id="inp-color" value="#ff5e9c" style="width:34px;height:28px;border:none;background:none;cursor:pointer;padding:0">
+        </label>
+        <span class="hint" style="margin:0">点开调色盘任意调色，界面主题实时预览 ✨</span>
+      </div>
+    </div>
+    <div id="cstep4" style="display:none">
+      <div class="step-title">⑧ 分配天赋点 <span class="tag" id="pt-left" style="color:var(--gold)"></span></div>
+      <div id="pt-rows"></div>
+      <div class="hint">💡 共 <b style="color:var(--gold)">20 点</b>，每项上限 <b style="color:var(--gold)">5 点</b>，每点 +5 初始属性。</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-ghost" id="btn-prev" onclick="createPrev()" style="visibility:hidden">← 上一步</button>
+      <button class="btn-main" id="btn-next" onclick="createNext()">下一步 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 游戏 ============ -->
+<div id="screen-game" class="wrap">
+  <div class="hero">
+    <div class="hero-row">
+      <div class="avatar" id="ui-avatar">🌟</div>
+      <div>
+        <div class="name"><span id="ui-name">—</span><span class="fanclub-tag" id="ui-fanclub">♡ 粉丝团</span></div>
+        <div class="sub" id="ui-phase">练习生 · 第 1 周</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="hud-num"><div class="lb">人气</div><div class="vl" id="ui-pop" style="color:var(--accent2)">0</div></div>
+      <div class="hud-num"><div class="lb">粉丝</div><div class="vl" id="ui-fans">0</div></div>
+      <div class="hud-num"><div class="lb">金钱</div><div class="vl" id="ui-money" style="color:var(--gold)">¥0</div></div>
+      <div class="hud-num"><div class="lb">作品</div><div class="vl" id="ui-works">0</div></div>
+    </div>
+  </div>
+
+  <div class="week-banner">
+    <div class="ph" id="ui-week-ph">第 1 周</div>
+    <div class="wk" id="ui-week-tip">安排你这周的行程吧</div>
+    <div class="ap-dots" id="ap-dots"></div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:4px">📊 能力六维</h3>
+      <svg id="radar" viewBox="0 0 200 190" style="width:100%"></svg>
+      <div class="bar"><div class="t"><span>⚡ 体力</span><b id="t-sta">100</b></div><div class="track"><div class="fill f-green" id="b-sta"></div></div></div>
+      <div class="bar"><div class="t"><span>💗 心情</span><b id="t-mood">70</b></div><div class="track"><div class="fill f-pink" id="b-mood"></div></div></div>
+      <div class="bar"><div class="t"><span>🔥 人气</span><b id="t-pop">0</b></div><div class="track"><div class="fill f-purple" id="b-pop"></div></div></div>
+      <div class="bar"><div class="t"><span>🫧 粉丝情绪</span><b id="t-fanmood">60</b></div><div class="track"><div class="fill f-pink" id="b-fanmood"></div></div></div>
+      <div class="mini-stats">
+        <div class="mini"><div class="lb">唱功</div><div class="vl" id="m-vocal">0</div></div>
+        <div class="mini"><div class="lb">舞蹈</div><div class="vl" id="m-dance">0</div></div>
+        <div class="mini"><div class="lb">RAP</div><div class="vl" id="m-rap">0</div></div>
+        <div class="mini"><div class="lb">颜值</div><div class="vl" id="m-looks">0</div></div>
+        <div class="mini"><div class="lb">综艺感</div><div class="vl" id="m-variety">0</div></div>
+        <div class="mini"><div class="lb">运气</div><div class="vl" id="m-luck">0</div></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <span class="tag" id="ui-debut-tag" style="display:none;background:rgba(251,191,36,.15);border-color:var(--gold);color:var(--gold)">🏆 已出道</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="main-tabs">
+        <div class="tab on" data-p="p-act" onclick="switchTab(this)">🛠️ 行动</div>
+        <div class="tab" data-p="p-weibo" onclick="switchTab(this)">📱 微博</div>
+        <div class="tab" data-p="p-bubble" onclick="switchTab(this)">🫧 泡泡<span class="badge" id="bubble-badge" style="display:none">0</span></div>
+        <div class="tab" data-p="p-log" onclick="switchTab(this)">📖 日志</div>
+      </div>
+
+      <div class="panel on" id="p-act"><div class="actions" id="act-list"></div></div>
+
+      <div class="panel" id="p-weibo">
+        <div class="composer">
+          <textarea id="compose-text" maxlength="300" placeholder="说点什么… 记录日常、营业心情、感谢粉丝…"></textarea>
+          <div id="compose-preview"></div>
+          <div class="row2">
+            <label class="media-chip">🖼️ 照片<input type="file" id="inp-photo" accept="image/*" hidden></label>
+            <label class="media-chip">🎬 视频<input type="file" id="inp-video" accept="video/*" hidden></label>
+            <span style="flex:1"></span>
+            <button class="btn-send" onclick="composePost()">发布 ✈</button>
+          </div>
+          <div class="hint">💡 每周前 3 条动态有涨粉加成 · 图片自动压缩 · 视频仅本次游玩可预览</div>
+        </div>
+        <div id="weibo-list"></div>
+      </div>
+
+      <div class="panel" id="p-bubble">
+        <div class="bubble-head" id="bubble-head"></div>
+        <div id="bubble-list"></div>
+      </div>
+
+      <div class="panel" id="p-log"><div id="log"></div></div>
+
+      <div class="save-row">
+        <button class="btn-main" onclick="endWeek()">⏭️ 结束本周</button>
+        <button class="btn-ghost" id="btn-save" onclick="saveGame(true)">💾 存档</button>
+        <button class="btn-ghost" onclick="backToTitle()">🏠 主页</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="font-size:15px;margin-bottom:8px">🔥 实时热搜</h3>
+        <div id="hot-list"></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px">🫧 粉丝生态</h3>
+        <div class="fanmood-box">
+          <div class="fanmood-emoji" id="fanmood-emoji">😊</div>
+          <div style="flex:1">
+            <div style="font-size:13px;margin-bottom:6px">粉丝团情绪：<b id="fanmood-label" style="color:var(--accent2)">稳定</b></div>
+            <div class="track"><div class="fill f-pink" id="b-fanmood2" style="width:60%"></div></div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--sub);margin-top:12px;line-height:1.8" id="fanmood-tip">
+          回复泡泡私信、发微博营业可以提升粉丝情绪；冷落太久或负面事件会让粉丝失望，影响每周涨粉。
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <span class="tag" id="stat-posts">📝 动态 0</span>
+          <span class="tag" id="stat-replies">💬 回复 0</span>
+          <span class="tag" id="stat-unread">🔔 未读 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 事件 -->
+<div class="overlay" id="ov-event">
+  <div class="modal">
+    <h3 id="ev-title">事件</h3>
+    <p id="ev-text"></p>
+    <div class="choice-row" id="ev-choices"></div>
+  </div>
+</div>
+
+<!-- 结局 -->
+<div class="overlay" id="ov-end">
+  <div class="modal" style="text-align:center">
+    <div class="end-emoji" id="end-emoji">🏆</div>
+    <h3 id="end-title" style="font-size:24px"></h3>
+    <p id="end-text" style="color:var(--sub)"></p>
+    <div class="end-stats" id="end-stats"></div>
+    <button class="btn-main" onclick="location.reload()">🔁 再来一次</button>
+  </div>
+</div>
+
+<!-- 小游戏 -->
+<div class="overlay" id="ov-game">
+  <div class="modal">
+    <h3 id="mg-title">小游戏</h3>
+    <div class="mg-tip" id="mg-tip"></div>
+    <div class="mg-wrap"><canvas id="mg-canvas" width="660" height="380"></canvas></div>
+    <div class="mg-touch" id="mg-touch"></div>
+    <div class="mg-foot">
+      <span class="sc">得分 <b id="mg-score">0</b></span>
+      <span class="cb" id="mg-combo"></span>
+      <span style="flex:1"></span>
+      <button class="btn-ghost" onclick="skipMinigame()">跳过（基础奖励）</button>
+    </div>
+  </div>
+</div>
+
+<!-- 商场 -->
+<div class="overlay" id="ov-shop">
+  <div class="modal" style="max-width:560px">
+    <h3>🛍️ 星光商场</h3>
+    <p style="font-size:12.5px;color:var(--sub);margin-bottom:6px">看中哪件直接点「购买」，从余额里扣钱，当场生效。</p>
+    <div class="shop-list" id="shop-list"></div>
+    <div class="shop-wallet">
+      <span>余额：<b id="shop-wallet">¥0</b></span>
+      <span style="flex:1"></span>
+      <button class="btn-ghost" onclick="closeShop()">离开商场</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-box" id="toast-box"></div>
+
+<script>
+/* =========================================================
+   爱豆模拟器 v4
+   新增：节奏舞蹈 / 音游 / 泡泡消除(SPA) / 普通商场
+   微博：图文+评论内联回复+转发点赞阅读
+   泡泡：大量私信 + 每周回复配额（选择性回复）
+   存档：单一 key，点存档即写入并回读校验，打开页面自动续档
+========================================================= */
+const $ = id => document.getElementById(id);
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[rand(0,arr.length-1)];
+const fmtNum = n => n>=100000000 ? (n/1e8).toFixed(1)+"亿" : n>=10000 ? (n/1e4).toFixed(1)+"万" : String(Math.floor(n));
+const fmtMoney = n => "¥"+(n>=100000 ? fmtNum(n) : Math.round(n).toLocaleString("en-US"));
+const uid = () => Date.now()+Math.random().toString(36).slice(2,7);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+const POSITIONS = [
+  {id:"vocal",  nm:"主唱",   ico:"🎤", ds:"歌声是团队的声音核心",bonus:{vocal:12}},
+  {id:"dance",  nm:"主舞",   ico:"💃", ds:"舞台表现力极强",      bonus:{dance:12}},
+  {id:"rap",    nm:"主Rapper",ico:"🎧", ds:"节奏感与创作力兼备", bonus:{rap:12}},
+  {id:"visual", nm:"门面",   ico:"😍", ds:"颜值担当，团队视觉中心",bonus:{looks:12}},
+  {id:"funny",  nm:"综艺咖", ico:"😂", ds:"综艺感出众，圈粉利器", bonus:{variety:12}},
+  {id:"all",    nm:"全能",   ico:"🌟", ds:"各项均衡，适应多种舞台",bonus:{vocal:5,dance:5,rap:5,looks:3,variety:3}},
+];
+const COMPANIES = [
+  {id:"big",  nm:"星耀娱乐（大公司）", ico:"🏢", ds:"资源丰富、起步粉丝多，但考核严格", money:20000, fans:30000, salary:1200, strict:true},
+  {id:"mid",  nm:"晨光文化（中公司）", ico:"🏬", ds:"中规中矩，各项均衡",               money:12000, fans:10000, salary:700,  strict:true},
+  {id:"small",nm:"独立工作室（小公司）",ico:"🏕️", ds:"自由度高、无考核，资源匮乏",       money:6000,  fans:2000,  salary:300,  strict:false},
+];
+const COLORS = ["#ff5e9c","#f43f5e","#fb7185","#f472b6","#e879f9","#a78bfa","#8b5cf6","#7c3aed","#60a5fa","#7dd3fc","#22d3ee","#2dd4bf","#4ade80","#a3e635","#fbbf24","#fb923c","#f97316","#facc15","#94a3b8","#e2e8f0"];
+const DEFAULT_COLOR = "#ff5e9c";
+const ATTRS = ["vocal","dance","rap","looks","variety","luck"];
+const ATTR_NAME = {vocal:"唱功",dance:"舞蹈",rap:"RAP",looks:"颜值",variety:"综艺感",luck:"运气"};
+const PT_TOTAL = 20, PT_CAP = 5, PT_BONUS = 5;
+const PHASES = [{min:0,nm:"练习生"},{min:20,nm:"新人偶像"},{min:45,nm:"上升期偶像"},{min:70,nm:"一线偶像"},{min:90,nm:"顶流"}];
+
+/* ---------- 商场商品：买了立刻生效的属性/心情类商品 ---------- */
+const SHOP_ITEMS = [
+  {id:"coffee",nm:"手冲咖啡",     ico:"☕",price:200, ds:"体力 +15",           fx:{stamina:15}},
+  {id:"cake",  nm:"草莓蛋糕",     ico:"🍰",price:300, ds:"心情 +8",            fx:{mood:8}},
+  {id:"bath",  nm:"泡泡浴球",     ico:"🛁",price:400, ds:"体力 +10 心情 +7",    fx:{stamina:10,mood:7}},
+  {id:"candle",nm:"香薰蜡烛",     ico:"🕯️",price:500, ds:"心情 +6",            fx:{mood:6}},
+  {id:"script",nm:"综艺脚本合集", ico:"📚",price:900, ds:"综艺感 +1",           fx:{attr:{variety:1}}},
+  {id:"headset",nm:"专业监听耳机",ico:"🎧",price:1200,ds:"唱功 +1",             fx:{attr:{vocal:1}}},
+  {id:"course",nm:"舞蹈课次卡",   ico:"💃",price:1500,ds:"舞蹈 +1",             fx:{attr:{dance:1}}},
+  {id:"care",  nm:"高档护肤品",   ico:"🧴",price:1800,ds:"颜值 +1",             fx:{attr:{looks:1}}},
+  {id:"chair", nm:"按摩椅",       ico:"💺",price:2000,ds:"体力 +25",            fx:{stamina:25}},
+  {id:"mic",   nm:"定制麦克风",   ico:"🎤",price:2400,ds:"唱功 +2",             fx:{attr:{vocal:2}}},
+  {id:"gift",  nm:"粉丝礼物抽送", ico:"🎁",price:3000,ds:"粉丝情绪 +8 涨粉",     fx:{fanMood:8,fans:0.02}},
+  {id:"stage", nm:"高定舞台服装", ico:"👗",price:4200,ds:"颜值 +2",             fx:{attr:{looks:2}}},
+];
+
+/* ---------- 粉丝文案 ---------- */
+const FAN_TAGS = ["唯粉","事业粉","毒唯","路人粉","梦女","站姐","私生饭"];
+const FAN_NAMES = ["小星星","追光者","糖糖","奶盖","月亮邮递员","凌晨三点的灯牌","奶油小方","今天也很想你","吃瓜群众","霓虹泡泡","收集星光的人","微风信使","柠七","半糖去冰","夜航船","打歌人小K"];
+const BUBBLE_TPL = {
+  "唯粉":["今天也超爱你的！！永远做你的后盾 💗","应援色真好看，我买了同款灯牌！","把你安利给我闺蜜了，她又多了一个墙头哈哈","今天舞台也完美，注意休息呀～","我在超话签到 365 天了！","生日应援的钱我已经凑好啦～"],
+  "事业粉":["什么时候发新歌？我催更了！","建议多上综艺提升曝光，你综艺感很可以的","希望公司给你接点大制作，别浪费你的实力","数据我都在打，你就专心搞事业！","这周的榜单我们冲进前十了📈","代言能不能挑一下品牌调性…"],
+  "毒唯":["昨天那个舞台妆造不太行吧…说真的","能不能别老接烂广告了？掉价","隔壁家都比你有排面，努力点行吗","造型师该换了，真的。","你这营业频率是想糊吗","别老发无聊的日常，发作品"],
+  "路人粉":["偶然刷到你，好像还不错诶","这首歌挺好听的，路转粉了","你在那个综艺里挺好笑的哈哈","不追星但会关注你作品的路人留","路演现场意外被圈粉，声音好稳"],
+  "梦女":["梦里梦到我们一起看海…不许笑","你的眼神真的会杀人诶犯规了","今天也为你的一个镜头心动了","如果我能递一封信给你就好了…","手机壁纸换成你了，被同事笑了一天"],
+  "站姐":["今天的高清图已出，快来收藏！","拍了三百张，张张都好看，辛苦我啦","跟拍辛苦，记得吃饭，站姐先撤了","路透已发，注意安全，勿念。","设备升级了，下次出图更清晰！"],
+  "私生饭":["我看到你今天去了那家健身房哦…","你的行程表我都知道的呢","今晚楼下那家便利店见？","为什么还不回我的信…","我在你宿舍楼下等了一晚上"],
+};
+const FAN_REACT_GOOD = ["啊啊啊啊你回我了！！截图存好了！","呜呜呜偶像翻牌了，今晚注定失眠","他/她真的我哭死 😭","你回我的这一条我要裱起来","这辈子值了！！","又多了一条持续更新的证据嘿嘿"];
+const FAN_REACT_TOXI = ["哼，算你有态度。","行吧，这次原谅你。","嘴还挺甜…继续努力。"];
+const COMMENT_TPL = ["天呐也太美了吧！！","前排！蹲一个回复 💗","这个状态绝了，越来越期待新作品","啊啊啊我宣布这是本月最佳","路过的好心人提醒：记得多休息","哈哈哈哈笑死我了你怎么这么好玩","已保存，库存+1 📥","看看我！我在这里！","这个造型我可以看一整天","终于等到你更新了呜呜"];
+const SONG_NAMES = ["《心动信号》","《追光》","《银河碎片》","《夜色温柔》","《无限循环》","《盛夏告白》","《星轨》"];
+const ALBUM_NAMES = ["《破晓》","《万花筒》","《月面漫步》","《我的宇宙》","《绯色》"];
+const OTHER_HOT = ["某顶流恋情曝光","新晋选秀节目官宣","乐坛颁奖典礼落幕","某剧组路透流出","音乐节阵容公布","老牌歌手回归乐坛","综艺名场面刷屏","某品牌翻车道歉"];
+
+let S = null;
+let cStep = 1;
+let cSel = {gender:null,poss:[],comp:null,color:null};
+let cAvatarImg = null;
+let cPts = {vocal:0,dance:0,rap:0,looks:0,variety:0,luck:0};
+let S_name_tmp = "";
+let pendingImg = null, pendingVideo = null;
+let MG = null;
+
+/* ---------------- 工具 ---------------- */
+function avgSkill(){ return (S.attr.vocal+S.attr.dance+S.attr.rap)/3; }
+function phaseOf(p){ let ph=PHASES[0]; for(const x of PHASES) if(p>=x.min) ph=x; return ph; }
+function gain(k,v){ S.attr[k]=Math.min(100,S.attr[k]+v); toast(`${ATTR_NAME[k]} +${v}`); }
+function addPop(v){ S.popularity=Math.max(0,Math.min(100,S.popularity+v)); }
+function addFans(f){ S.fans=Math.max(0,S.fans+f); }
+function stamina(v){ S.stamina=Math.max(0,S.stamina+v);
+  if(S.stamina<=0){ S.mood-=20; toast("体力耗尽！心情暴跌…","bad"); log("体力透支被架回宿舍…注意休息啊！","bad"); } }
+function log(text,cls=""){ S.log.unshift({w:S.week,t:text,c:cls}); S.log=S.log.slice(0,100); }
+function post(text,img,videoUrl){ S.posts.unshift({id:uid(),w:S.week,t:text,img:img||null,videoUrl:videoUrl||null,
+  likes:0,liked:false,reposted:false,comments:[],seedLikes:rand(200,Math.max(300,Math.floor(S.fans/50)))});
+  S.posts=S.posts.slice(0,30); }
+function hotAdd(t){ S.hot=[{t,me:true},...S.hot.filter(h=>h.t!==t)].slice(0,7); }
+function toast(msg,cls=""){ const d=document.createElement("div"); d.className="toast";
+  if(cls==="bad")d.style.borderColor="var(--red)"; if(cls==="good")d.style.borderColor="var(--green)";
+  d.textContent=msg; $("toast-box").appendChild(d); setTimeout(()=>d.remove(),3000); }
+function unreadCount(){ return S.msgs.filter(m=>!m.read).length; }
+function pendingCount(){ return S.msgs.filter(m=>!m.replied).length; }
+function anyOverlay(){ return ["ov-event","ov-end","ov-game","ov-shop"].some(id=>$(id).classList.contains("on")); }
+function maybeEndWeek(){ if(S && S.ap<=0) setTimeout(()=>{ if(!anyOverlay() && S && S.ap<=0) endWeek(); },600); }
+
+/* ---------------- 形象绘制 ---------------- */
+const CSSVARS = {accent:"#ff5e9c",accent2:"#ff8ab5"};
+function applyColor(hex){
+  CSSVARS.accent=hex;
+  const c=document.createElement("canvas"); c.width=c.height=1;
+  const ctx=c.getContext("2d"); ctx.fillStyle=hex; ctx.fillRect(0,0,1,1);
+  const d=ctx.getImageData(0,0,1,1).data;
+  CSSVARS.accent2=`rgb(${Math.min(255,d[0]+50)},${Math.min(255,d[1]+50)},${Math.min(255,d[2]+50)})`;
+  document.documentElement.style.setProperty("--accent",hex);
+  document.documentElement.style.setProperty("--accent2",CSSVARS.accent2);
+}
+/* ---------------- 头像：只显示用户上传的照片，没有就显示艺名首字 ---------------- */
+function initialOf(name){
+  const s=String(name||"").trim();
+  return s ? s.slice(0,1) : "🌟";
+}
+/* ---------------- 渲染 ---------------- */
+function paintAvatar(){
+  const ava=$("ui-avatar");
+  if(S && S.avatarImg){
+    if(!ava.querySelector("img")) ava.innerHTML=`<img src="${S.avatarImg}" alt="">`;
+    return;
+  }
+  ava.innerHTML="";
+  ava.textContent=initialOf(S&&S.name);
+}
+function renderAll(){
+  const ph=phaseOf(S.popularity);
+  $("ui-name").textContent=S.name;
+  paintAvatar();
+  $("ui-fanclub").textContent=`♡ ${S.fanclub}`;
+  $("ui-phase").textContent=`${ph.nm} · 第 ${S.week} 周 · ${S.gender}偶像`;
+  $("ui-week-ph").textContent=`第 ${S.week} 周 · ${ph.nm}`;
+  $("ui-week-tip").textContent = S.ap>0 ? "训练有专属小游戏，玩得好奖励翻倍；不想玩也可以跳过" : "行动点已用完，点击「结束本周」进入下一周";
+  $("ui-pop").textContent=S.popularity;
+  $("ui-fans").textContent=fmtNum(S.fans);
+  $("ui-money").textContent=fmtMoney(S.money);
+  $("ui-works").textContent=S.works;
+  $("ui-debut-tag").style.display=S.debut?"inline-block":"none";
+  $("t-sta").textContent=S.stamina; $("b-sta").style.width=S.stamina+"%";
+  $("t-mood").textContent=S.mood;   $("b-mood").style.width=S.mood+"%";
+  $("t-pop").textContent=S.popularity; $("b-pop").style.width=S.popularity+"%";
+  $("t-fanmood").textContent=Math.round(S.fanMood); $("b-fanmood").style.width=S.fanMood+"%";
+  $("b-fanmood2").style.width=S.fanMood+"%";
+  const fm=S.fanMood;
+  $("fanmood-emoji").textContent=fm>=80?"🥰":fm>=60?"😊":fm>=40?"😐":fm>=20?"😟":"😭";
+  $("fanmood-label").textContent=fm>=80?"狂热":fm>=60?"稳定":fm>=40?"有些失落":fm>=20?"士气低迷":"濒临脱粉";
+  ATTRS.forEach(k=>$("m-"+k).textContent=S.attr[k]);
+  const box=$("ap-dots"); box.innerHTML="";
+  for(let i=0;i<5;i++){ const d=document.createElement("div"); d.className="ap-dot"+(i<S.ap?" on":""); box.appendChild(d); }
+  const u=unreadCount(); const badge=$("bubble-badge");
+  badge.style.display=u>0?"inline-flex":"none"; badge.textContent=u;
+  $("stat-posts").textContent=`📝 动态 ${S.posts.length}`;
+  $("stat-replies").textContent=`💬 累计回复 ${S.totalReplies||0}`;
+  $("stat-unread").textContent=`🔔 未读 ${u}`;
+  renderRadar(); renderActions(); renderLog(); renderHot(); renderWeibo(); renderBubble();
+}
+function renderRadar(){
+  const cx=100,cy=98,R=70,N=ATTRS.length;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  let rings="",axes="";
+  for(let ring=1;ring<=3;ring++){ let pts=[]; for(let i=0;i<N;i++) pts.push(pt(i,R*ring/3).join(","));
+    rings+=`<polygon points="${pts.join(" ")}" fill="none" stroke="rgba(255,255,255,.12)"/>`; }
+  for(let i=0;i<N;i++){ const [x,y]=pt(i,R);
+    axes+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.12)"/>`;
+    const [lx,ly]=pt(i,R+16);
+    axes+=`<text x="${lx}" y="${ly+4}" font-size="10" fill="#b9a6e0" text-anchor="middle">${ATTR_NAME[ATTRS[i]]}</text>`; }
+  let pts=[],dots="";
+  for(let i=0;i<N;i++){ pts.push(pt(i,R*(S?S.attr[ATTRS[i]]:0)/100).join(","));
+    const [x,y]=pt(i,R*(S?S.attr[ATTRS[i]]:0)/100); dots+=`<circle cx="${x}" cy="${y}" r="3" fill="${CSSVARS.accent2}"/>`; }
+  $("radar").innerHTML=rings+axes+
+    `<polygon points="${pts.join(" ")}" fill="color-mix(in srgb, ${CSSVARS.accent} 30%, transparent)" stroke="${CSSVARS.accent}" stroke-width="2"/>`+dots;
+}
+function renderActions(){
+  const box=$("act-list"); box.innerHTML="";
+  ACTIONS.forEach(a=>{
+    const locked=a.lock&&a.lock(S.popularity);
+    const b=document.createElement("button");
+    b.className="act"+((locked||a.cost>S.money)?" locked":"");
+    b.disabled=locked||a.cost>S.money||S.ap<=0;
+    b.innerHTML=`${a.cost?`<span class="cost">¥${fmtNum(a.cost)}</span>`:""}
+      <div class="ico">${a.ico}</div><div class="nm">${a.nm}</div><div class="ds">${a.ds}</div>
+      ${a.game?`<div class="play">▶ 小游戏</div>`:""}`;
+    b.onclick=()=>doAction(a);
+    box.appendChild(b);
+  });
+}
+function renderLog(){
+  const box=$("log");
+  if(!S.log.length){ box.innerHTML='<div class="empty">偶像生涯刚刚开始…</div>'; return; }
+  box.innerHTML=S.log.map(l=>`<div class="log-item ${l.c}"><span style="color:var(--sub)">第${l.w}周 · </span>${l.t}</div>`).join("");
+}
+function renderHot(){
+  const others=[...OTHER_HOT].sort(()=>Math.random()-0.5).slice(0,Math.max(0,6-S.hot.length));
+  const all=[...S.hot,...others.map(t=>({t}))].slice(0,7);
+  $("hot-list").innerHTML=all.map((h,i)=>{
+    const r=i===0?"hr1":i===1?"hr2":i===2?"hr3":"hrn";
+    return `<div class="hot-item ${h.me?"me":""}"><div class="hot-rank ${r}">${i+1}</div><div>${esc(h.t)}</div></div>`;
+  }).join("");
+}
+
+/* ---------------- 微博 ---------------- */
+function postStats(p){
+  const days=Math.min(20,S.week-p.w);
+  const likes=p.likes+Math.floor(p.seedLikes*(1+days*0.3));
+  const views=Math.floor(p.seedLikes*(12+days*2.2));
+  const reposts=p.reposts!==undefined?p.reposts:Math.floor(p.seedLikes*0.05);
+  return {likes,views,reposts};
+}
+function renderWeibo(){
+  const box=$("weibo-list");
+  if(!S.posts.length){ box.innerHTML='<div class="empty">还没有动态，快发布你的第一条微博吧～</div>'; return; }
+  box.innerHTML=S.posts.map(p=>{
+    const st=postStats(p);
+    const media = p.videoUrl ? `<video class="pvideo" src="${p.videoUrl}" controls></video>`
+      : p.img ? `<img class="pimg" src="${p.img}">` : "";
+    const comments=p.comments.map((c,ci)=>`
+      <div class="comment">
+        <div class="ctop"><span class="cwho">${esc(c.who)}:</span>
+          <span class="ct">${esc(c.t)}</span>
+          <span class="clike">❤ ${c.likes||0}</span>
+          ${c.replied?"":`<button class="reply-btn" onclick="toggleReplyBox('${p.id}',${ci})">回复</button>`}
+        </div>
+        ${c.replied?`<div class="myreply">我：${esc(c.reply||"")}</div>
+          <div class="fanback">${esc(c.back||"")}</div>`:""}
+        <div class="reply-input" id="rb-${p.id}-${ci}" style="display:none">
+          <input type="text" id="ri-${p.id}-${ci}" maxlength="60" placeholder="回复这条评论…">
+          <button onclick="replyComment('${p.id}',${ci})">发送</button>
+        </div>
+      </div>`).join("");
+    return `<div class="post">
+      <div class="phead"><span>@${esc(S.name)}</span><span>第${p.w}周 · ${p.videoUrl?"视频":p.img?"图文":"文字"}</span></div>
+      <div class="ptext">${esc(p.t)}</div>${media}
+      ${p.videoExpired?'<div style="font-size:11px;color:var(--sub);margin-top:6px">🎬 视频过大，未保存到存档</div>':""}
+      <div class="pfoot">
+        <span class="pbtn ${p.liked?"on":""}" onclick="likePost('${p.id}')">❤ ${fmtNum(st.likes)}</span>
+        <span class="pbtn ${p.reposted?"on":""}" onclick="repost('${p.id}')">🔁 ${fmtNum(st.reposts)}</span>
+        <span class="pbtn">💬 ${p.comments.length}</span>
+        <span class="pbtn">👁 ${fmtNum(st.views)}</span>
+      </div>
+      ${comments?`<div class="comments">${comments}</div>`:""}
+    </div>`;
+  }).join("");
+}
+function toggleReplyBox(pid,ci){
+  const box=$(`rb-${pid}-${ci}`);
+  if(!box) return;
+  box.style.display = box.style.display==="none" ? "flex" : "none";
+  if(box.style.display==="flex") setTimeout(()=>{ const i=$(`ri-${pid}-${ci}`); if(i) i.focus(); },50);
+}
+function likePost(id){
+  const p=S.posts.find(x=>x.id===id); if(!p) return;
+  p.liked=!p.liked; p.likes+=p.liked?1:-1;
+  S.mood=Math.min(100,S.mood+1); renderAll();
+}
+function repost(id){
+  const p=S.posts.find(x=>x.id===id); if(!p||p.reposted) return;
+  p.reposted=true; p.reposts=(p.reposts||0)+1;
+  const f=Math.floor(S.fans*0.002)+rand(20,90); addFans(f);
+  S.fanMood=Math.min(100,S.fanMood+1);
+  toast(`转发成功！粉丝 +${fmtNum(f)}`,"good"); log("转发了一条动态，粉丝跟着一起扩散。");
+  renderAll();
+}
+function replyComment(pid,ci){
+  const p=S.posts.find(x=>x.id===pid); if(!p) return;
+  const c=p.comments[ci]; if(!c||c.replied) return;
+  const inp=$(`ri-${pid}-${ci}`); const txt=(inp?inp.value.trim():"")||"谢谢你的支持！";
+  c.replied=true; c.reply=txt;
+  c.back=pick(["啊啊啊本人回复我了！！","呜呜呜我截图了","被你看到好开心","回我了回我了（原地转圈）","谢谢哥哥/姐姐，我会一直在！"]);
+  S.mood=Math.min(100,S.mood+1); S.fanMood=Math.min(100,S.fanMood+2); S.totalReplies=(S.totalReplies||0)+1;
+  toast("评论回复成功！粉丝超开心 💗","good");
+  renderAll(); saveGame(false);
+}
+function composeEffects(text){
+  if(S.postBoost>0){ S.postBoost--;
+    const f=Math.floor(S.fans*0.004)+rand(30,150)+S.popularity*3; addFans(f);
+    S.mood=Math.min(100,S.mood+2); S.fanMood=Math.min(100,S.fanMood+3);
+    toast(`发布成功！粉丝 +${fmtNum(f)}（本周互动加成剩 ${S.postBoost} 次）`,"good");
+  } else toast("动态已发布（本周加成已用完）");
+  log(`发布了动态：「${text.slice(0,20)}${text.length>20?"…":""}」`);
+  saveGame(false);
+}
+function addFanComments(p,n){
+  const used=new Set();
+  for(let i=0;i<n;i++){
+    const base=pick(FAN_NAMES);
+    const who=used.has(base)?base+rand(2,99):base; used.add(who);
+    p.comments.push({who:`${who}·${S.fanclub}`,t:pick(COMMENT_TPL),replied:false,likes:rand(0,320)});
+  }
+}
+function composePost(){
+  const t=$("compose-text").value.trim();
+  if(!t&&!pendingImg&&!pendingVideo){ toast("写点什么或选一张照片吧","bad"); return; }
+  post(t||"分享一组日常 📷", pendingImg, pendingVideo);
+  const p=S.posts[0];
+  if(pendingVideo) p.videoExpired=true;
+  addFanComments(p,rand(3,6));
+  composeEffects(t||"分享一组日常 📷");
+  $("compose-text").value=""; pendingImg=null; pendingVideo=null; renderComposePreview(); renderAll();
+}
+function compressImage(file,cb,maxSize,q){
+  const max=maxSize||420, quality=q||0.65;
+  const reader=new FileReader();
+  reader.onload=e=>{ const img=new Image();
+    img.onload=()=>{ const ratio=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement("canvas"); cv.width=Math.round(img.width*ratio); cv.height=Math.round(img.height*ratio);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height); cb(cv.toDataURL("image/jpeg",quality)); };
+    img.src=e.target.result; };
+  reader.readAsDataURL(file);
+}
+function bindPhoto(inputId,cb){
+  $(inputId).addEventListener("change",e=>{
+    const f=e.target.files[0]; if(!f) return;
+    if(f.type.startsWith("image/")) compressImage(f,(img)=>cb(img,null));
+    else if(f.type.startsWith("video/")) cb(null,URL.createObjectURL(f));
+    e.target.value="";
+  });
+}
+function renderComposePreview(){
+  const box=$("compose-preview");
+  if(!pendingImg&&!pendingVideo){ box.innerHTML=""; return; }
+  box.innerHTML=`<div class="media-preview">${pendingVideo?`<video src="${pendingVideo}">`:`<img src="${pendingImg}">`}
+    <button class="rm" onclick="clearMedia()">✕</button></div>`;
+}
+function clearMedia(){ pendingImg=null; pendingVideo=null; renderComposePreview(); }
+
+/* ---------------- 泡泡 ---------------- */
+function pushFanMsg(){
+  const tag=pick(FAN_TAGS);
+  const who=pick(FAN_NAMES)+rand(2,999);
+  S.msgs.unshift({id:uid(),who:`${who}·${S.fanclub}`,tag,t:pick(BUBBLE_TPL[tag]),w:S.week,read:false,replied:false,reaction:null});
+  S.msgs=S.msgs.slice(0,80);
+}
+function renderBubble(){
+  const head=$("bubble-head");
+  if(head&&S){
+    head.innerHTML=`🫧 <b style="color:var(--purple)">泡泡 Bubble</b> 　待回复 <b style="color:var(--accent2)">${pendingCount()}</b> 条
+      　本周宠粉次数 <b style="color:var(--gold)">${S.replyQuota}</b> / 5
+      <span style="flex:1"></span>
+      <button class="qreply" onclick="S.bubbleFilter=S.bubbleFilter==='pending'?null:'pending';renderAll();">
+        ${S.bubbleFilter==="pending"?"显示全部":"只看未回复"}</button>`;
+  }
+  const box=$("bubble-list");
+  let list=S.msgs.slice();
+  if(S.bubbleFilter==="pending") list=list.filter(m=>!m.replied);
+  S.msgs.forEach(m=>m.read=true);
+  if(!list.length){ box.innerHTML='<div class="empty">这里还没有私信～</div>'; return; }
+  box.innerHTML=list.slice(0,40).map(m=>{
+    const noQuota=S.replyQuota<=0&&!m.replied;
+    return `<div class="msg"><div class="mava">${tagEmoji(m.tag)}</div>
+      <div class="mbody">
+        <div class="mwho"><b>${esc(m.who)}</b><span class="ftag t-${m.tag}">${m.tag}</span><span>第${m.w}周</span></div>
+        <div class="mtext">${esc(m.t)}</div>
+        ${m.replied?`<div class="myreply">${esc(m.myReply||"")}</div><div class="fanreact">💌 ${esc(m.reaction)}</div>`
+          : noQuota ? `<div class="quota-out">本周宠粉次数已用完，下周再来回复吧～</div>`
+          : `<div class="macts">
+              ${["💗 比心","💪 加油","😆 逗趣","✍️ 认真回复"].map(q=>`<button class="qreply" onclick="replyMsg('${m.id}','${q}')">${q}</button>`).join("")}
+            </div>
+            <div class="reply-input"><input type="text" id="ri-${m.id}" maxlength="60" placeholder="亲自回复…">
+              <button onclick="replyMsg('${m.id}','custom')">发送</button></div>`}
+      </div></div>`;
+  }).join("");
+}
+function tagEmoji(t){ return {"唯粉":"💗","事业粉":"📈","毒唯":"🌶️","路人粉":"🚶","梦女":"🌙","站姐":"📷","私生饭":"👁️"}[t]||"💌"; }
+function replyMsg(id,kind){
+  const m=S.msgs.find(x=>x.id===id); if(!m||m.replied) return;
+  if(S.replyQuota<=0){ toast("本周宠粉次数已用完，下周再来～","bad"); return; }
+  let replyText="", reaction="";
+  if(kind==="custom"){ const el=$(`ri-${id}`); replyText=(el?el.value.trim():"")||"谢谢你！"; }
+  else { replyText={"💗 比心":"也爱你哦，比心 💗","💪 加油":"我会继续努力的，你也是！","😆 逗趣":"你的评论比我的段子还好笑哈哈","✍️ 认真回复":"谢谢你一直支持我，我们一起走下去吧。"}[kind]||"谢谢！"; }
+  if(m.tag==="毒唯"){ reaction=pick(FAN_REACT_TOXI); S.fanMood=Math.min(100,S.fanMood+2); }
+  else if(m.tag==="私生饭"){ reaction="！！！（对方兴奋地发来一串语音）…建议保持距离"; S.fanMood=Math.min(100,S.fanMood+1); }
+  else reaction=pick(FAN_REACT_GOOD);
+  m.replied=true; m.myReply=replyText; m.reaction=reaction;
+  S.replyQuota--; S.totalReplies=(S.totalReplies||0)+1;
+  S.mood=Math.min(100,S.mood+2); S.fanMood=Math.min(100,S.fanMood+3);
+  const f=rand(40,180)+S.popularity*2; addFans(f);
+  toast(`泡泡回复成功！粉丝 +${fmtNum(f)}（本周还剩 ${S.replyQuota} 次）`,"good");
+  renderAll(); saveGame(false);
+}
+
+/* ---------------- Tab ---------------- */
+function switchTab(el){
+  document.querySelectorAll("#main-tabs .tab").forEach(t=>t.classList.remove("on"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));
+  el.classList.add("on"); $(el.dataset.p).classList.add("on");
+  if(el.dataset.p==="p-bubble") renderAll();
+}
+
+/* ---------------- 小游戏引擎 ---------------- */
+const MG_CFG = {
+  dance:{title:"💃 节奏舞蹈 · 炫舞模式", tip:"方向键（← ↓ ↑ →）在节拍点踩中箭头，手机可点下方按键。判定越准，舞蹈提升越多。", lanes:4,
+    keys:["ArrowLeft","ArrowDown","ArrowUp","ArrowRight"], glyphs:["←","↓","↑","→"], labels:["←","↓","↑","→"], color:"#ff5e9c"},
+  music:{title:"🎹 音游 · 声乐练习", tip:"D F J K 四键对应四条轨道，音符落到判定线时按下。完美判定会累积连击。", lanes:4,
+    keys:["d","f","j","k"], glyphs:["●","●","●","●"], labels:["D","F","J","K"], color:"#7dd3fc"},
+};
+function openMinigame(type, onFinish){
+  const cfg = type==="bubble"? null : MG_CFG[type];
+  $("ov-game").classList.add("on");
+  if(type==="bubble"){
+    $("mg-title").textContent="🛁 SPA 泡泡消除";
+    $("mg-tip").textContent="点击屏幕上飘起的泡泡，消除得越多，颜值提升越多。";
+    $("mg-touch").innerHTML="";
+    startBubbleGame(onFinish);
+  } else {
+    $("mg-title").textContent=cfg.title;
+    $("mg-tip").textContent=cfg.tip;
+    $("mg-touch").innerHTML=cfg.labels.map((l,i)=>`<div class="mg-key" onclick="hitLane(${i})">${l}</div>`).join("");
+    startRhythm(type, cfg, onFinish);
+  }
+}
+function closeMinigame(){ $("ov-game").classList.remove("on"); if(MG&&MG.raf) cancelAnimationFrame(MG.raf); MG=null; }
+
+function startRhythm(type, cfg, onFinish){
+  const cv=$("mg-canvas"), ctx=cv.getContext("2d");
+  const W=cv.width, H=cv.height, laneW=W/cfg.lanes, hitY=H-70;
+  const notes=[]; const N=26, interval=600, lead=1400;
+  for(let i=0;i<N;i++) notes.push({lane:rand(0,cfg.lanes-1), t:lead+i*interval+rand(-70,70), hit:false, res:null});
+  const last=notes[notes.length-1].t;
+  MG={type,cv,ctx,W,H,laneW,hitY,notes,start:performance.now(),speed:0.26,score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,done:false,onFinish,cfg,raf:null};
+  const loop=()=>{
+    if(!MG||MG.done) return;
+    const el=performance.now()-MG.start;
+    // 漏判
+    MG.notes.forEach(n=>{ if(!n.hit && el>n.t+210){ n.hit=true; n.res="miss"; MG.miss++; MG.combo=0; } });
+    drawRhythm(el);
+    if(el>last+1200){ finishRhythm(); return; }
+    MG.raf=requestAnimationFrame(loop);
+  };
+  MG.raf=requestAnimationFrame(loop);
+  MG.keyHandler=e=>{
+    const key=e.key.length===1?e.key.toLowerCase():e.key;
+    const idx=cfg.keys.indexOf(key);
+    if(idx>=0){ e.preventDefault(); hitLane(idx); }
+  };
+  window.addEventListener("keydown",MG.keyHandler);
+}
+function drawRhythm(el){
+  const {ctx,W,H,laneW,hitY,notes,speed,cfg}=MG;
+  ctx.clearRect(0,0,W,H);
+  // 背景
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#1a0d36"); bg.addColorStop(1,"#2b1554");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  // 轨道
+  for(let i=0;i<cfg.lanes;i++){
+    ctx.fillStyle=i%2?"rgba(255,255,255,.03)":"rgba(255,255,255,.06)";
+    ctx.fillRect(i*laneW,0,laneW-2,H);
+    ctx.fillStyle="rgba(255,255,255,.12)";
+    ctx.fillRect(i*laneW,0,2,H);
+  }
+  // 判定线
+  ctx.fillStyle=CSSVARS.accent2; ctx.globalAlpha=.9; ctx.fillRect(0,hitY,W,3); ctx.globalAlpha=1;
+  // 音符
+  notes.forEach(n=>{
+    if(n.hit) return;
+    const y=hitY-(n.t-el)*speed;
+    if(y<-40||y>H+40) return;
+    const x=n.lane*laneW+laneW/2;
+    const glow=Math.max(0,1-Math.abs(y-hitY)/120);
+    ctx.save();
+    ctx.shadowColor=cfg.color; ctx.shadowBlur=10+glow*18;
+    ctx.fillStyle=cfg.color;
+    if(MG.type==="dance"){
+      ctx.beginPath(); ctx.arc(x,y,17,0,7); ctx.fill();
+      ctx.shadowBlur=0; ctx.fillStyle="#fff"; ctx.font="bold 20px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(cfg.glyphs[n.lane],x,y+1);
+    } else {
+      ctx.beginPath(); ctx.ellipse(x,y,laneW*0.36,11,0,0,7); ctx.fill();
+      ctx.shadowBlur=0; ctx.fillStyle="rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.ellipse(x,y-3,laneW*0.28,4,0,0,7); ctx.fill();
+    }
+    ctx.restore();
+  });
+  // 连击/分数
+  ctx.fillStyle="#fff"; ctx.font="bold 22px sans-serif"; ctx.textAlign="left"; ctx.textBaseline="top";
+  ctx.fillText(`${MG.score}`,18,16);
+  ctx.font="13px sans-serif"; ctx.fillStyle="rgba(255,255,255,.65)";
+  ctx.fillText(`PERFECT ${MG.perfect} · GOOD ${MG.good} · MISS ${MG.miss}`,18,46);
+  if(MG.combo>1){ ctx.textAlign="center"; ctx.font="bold 30px sans-serif"; ctx.fillStyle=CSSVARS.accent2;
+    ctx.fillText(`${MG.combo} COMBO`,W/2,H/2-20); }
+  // 进度
+  const prog=Math.min(1,el/MG.notes[MG.notes.length-1].t);
+  ctx.fillStyle="rgba(255,255,255,.18)"; ctx.fillRect(0,H-6,W,6);
+  ctx.fillStyle=CSSVARS.accent; ctx.fillRect(0,H-6,W*prog,6);
+  $("mg-score").textContent=MG.score;
+  $("mg-combo").textContent=MG.combo>1?`${MG.combo} 连击`:"";
+}
+function hitLane(i){
+  if(!MG||MG.done||MG.type==="bubble") return;
+  const el=performance.now()-MG.start;
+  let best=null, bestD=1e9;
+  MG.notes.forEach(n=>{ if(n.hit||n.lane!==i) return; const d=Math.abs(n.t-el); if(d<bestD){bestD=d;best=n;} });
+  if(!best||bestD>230) return;
+  best.hit=true;
+  if(bestD<110){ best.res="perfect"; MG.perfect++; MG.combo++; MG.score+=100+Math.min(MG.combo,20)*5; }
+  else { best.res="good"; MG.good++; MG.combo++; MG.score+=60; }
+  MG.maxCombo=Math.max(MG.maxCombo,MG.combo);
+  // 按键反馈
+  const key=$("mg-touch").children[i];
+  if(key){ key.style.background=CSSVARS.accent; setTimeout(()=>key.style.background="",120); }
+}
+function finishRhythm(){
+  if(!MG||MG.done) return;
+  MG.done=true; if(MG.raf) cancelAnimationFrame(MG.raf);
+  window.removeEventListener("keydown",MG.keyHandler);
+  const total=MG.notes.length;
+  const quality=(MG.perfect+MG.good*0.6)/total;
+  const score=MG.score, perfect=MG.perfect, good=MG.good, miss=MG.miss;
+  const cb=MG.onFinish;
+  const ctx=MG.ctx, W=MG.W, H=MG.H;
+  ctx.fillStyle="rgba(10,5,25,.82)"; ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.font="bold 30px sans-serif";
+  ctx.fillText("训练结束！",W/2,H/2-40);
+  ctx.font="16px sans-serif"; ctx.fillStyle=CSSVARS.accent2;
+  ctx.fillText(`完美 ${perfect} · 良好 ${good} · 失误 ${miss}`,W/2,H/2+2);
+  ctx.fillStyle="rgba(255,255,255,.7)"; ctx.font="14px sans-serif";
+  ctx.fillText(quality>0.85?"状态爆棚！奖励翻倍":quality>0.6?"表现不错":"还需多加练习",W/2,H/2+30);
+  setTimeout(()=>{ closeMinigame(); if(cb) cb(quality,score,perfect,good,miss); },1100);
+}
+function startBubbleGame(onFinish){
+  const cv=$("mg-canvas"), ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height;
+  const bubbles=[]; for(let i=0;i<12;i++) bubbles.push({x:rand(50,W-50),y:rand(60,H-60),r:rand(20,32),
+    vy:-rand(0.15,0.5), vx:rand(-0.3,0.3), alive:true,
+    c:`hsl(${rand(300,360)} 70% 70%)`});
+  MG={type:"bubble",cv,ctx,W,H,bubbles,caught:0,t0:performance.now(),done:false,onFinish,raf:null};
+  cv.onclick=e=>{
+    if(!MG||MG.done) return;
+    const r=cv.getBoundingClientRect();
+    const x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+    MG.bubbles.forEach(b=>{ if(b.alive && Math.hypot(b.x-x,b.y-y)<b.r+6){ b.alive=false; MG.caught++; } });
+  };
+  const loop=()=>{
+    if(!MG||MG.done) return;
+    const el=performance.now()-MG.t0;
+    ctx.clearRect(0,0,W,H);
+    const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#1d0f3b"); bg.addColorStop(1,"#33195e");
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+    MG.bubbles.forEach(b=>{
+      if(!b.alive) return;
+      b.x+=b.vx; b.y+=b.vy;
+      if(b.x<b.r||b.x>W-b.r) b.vx*=-1;
+      if(b.y<b.r||b.y>H-b.r) b.vy*=-1;
+      const g=ctx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.3,2,b.x,b.y,b.r);
+      g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(.55,b.c); g.addColorStop(1,"rgba(255,255,255,.25)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=1.5; ctx.stroke();
+    });
+    ctx.fillStyle="#fff"; ctx.font="bold 18px sans-serif"; ctx.textAlign="left";
+    ctx.fillText(`消除 ${MG.caught} / 12`,18,30);
+    ctx.fillStyle="rgba(255,255,255,.25)"; ctx.fillRect(0,H-8,W,8);
+    ctx.fillStyle=CSSVARS.accent; ctx.fillRect(0,H-8,W*Math.min(1,el/18000),8);
+    $("mg-score").textContent=MG.caught*100;
+    if(el>18000 || MG.caught>=12){
+      MG.done=true; cancelAnimationFrame(MG.raf);
+      const caught=MG.caught, cb=MG.onFinish;
+      ctx.fillStyle="rgba(10,5,25,.8)"; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="#fff"; ctx.font="bold 28px sans-serif"; ctx.textAlign="center";
+      ctx.fillText(`SPA 完成！消除 ${caught} 个泡泡`,W/2,H/2-10);
+      ctx.font="15px sans-serif"; ctx.fillStyle=CSSVARS.accent2;
+      ctx.fillText(caught>=9?"肌肤水润透亮 ✨":caught>=5?"状态尚可":"有点敷衍哦…",W/2,H/2+26);
+      setTimeout(()=>{ closeMinigame(); if(cb) cb(caught/12,caught*100,caught,0,0); },1100);
+      return;
+    }
+    MG.raf=requestAnimationFrame(loop);
+  };
+  MG.raf=requestAnimationFrame(loop);
+}
+function skipMinigame(){
+  if(!MG){ closeMinigame(); return; }
+  const cb=MG.onFinish;
+  MG.done=true; if(MG.raf) cancelAnimationFrame(MG.raf);
+  if(MG.keyHandler) window.removeEventListener("keydown",MG.keyHandler);
+  closeMinigame();
+  if(cb) cb(0.35,0,0,0,0,true);
+}
+
+/* ---------------- 训练小游戏行动 ---------------- */
+function trainingGame(type, attrKey, costLabel){
+  openMinigame(type,(quality,score,perf,good,miss,skipped)=>{
+    const base = skipped?1:Math.max(1,Math.round(quality*6));
+    gain(attrKey,base);
+    if(!skipped && quality>0.85){ S.mood=Math.min(100,S.mood+4); log(`${costLabel}表现炸裂！${ATTR_NAME[attrKey]} +${base}，心情也跟着变好了。`,"star"); }
+    else log(`${costLabel}结束，${ATTR_NAME[attrKey]} +${base}。`,skipped?"":"good");
+    S.stamina=Math.max(0,S.stamina-10);
+    afterAction();
+  });
+}
+
+/* ---------------- 商场（普通版：看中哪个就点「购买」） ---------------- */
+function openShop(){
+  renderShop();
+  $("ov-shop").classList.add("on");
+}
+function renderShop(){
+  $("shop-wallet").textContent=fmtMoney(S.money);
+  $("shop-list").innerHTML=SHOP_ITEMS.map(it=>`
+    <div class="shop-item">
+      <div class="ii">${it.ico}</div>
+      <div class="txt"><div class="inm">${it.nm}</div><div class="ids">${it.ds}</div></div>
+      <div class="ip">${fmtMoney(it.price)}</div>
+      <button class="buy" ${S.money<it.price?"disabled":""} onclick="buyItem('${it.id}')">购买</button>
+    </div>`).join("");
+}
+function buyItem(id){
+  const it=SHOP_ITEMS.find(x=>x.id===id);
+  if(!it) return;
+  if(S.money<it.price){ toast("余额不足，先多接几个通告吧","bad"); return; }
+  S.money-=it.price;
+  const fx=it.fx||{}, gained=[];
+  if(fx.stamina){ S.stamina=Math.min(100,S.stamina+fx.stamina); gained.push(`体力 +${fx.stamina}`); }
+  if(fx.mood){ S.mood=Math.min(100,S.mood+fx.mood); gained.push(`心情 +${fx.mood}`); }
+  if(fx.fanMood){ S.fanMood=Math.min(100,S.fanMood+fx.fanMood); gained.push(`粉丝情绪 +${fx.fanMood}`); }
+  if(fx.fans){ const f=Math.floor(S.fans*fx.fans)+rand(200,1200); addFans(f); gained.push(`粉丝 +${fmtNum(f)}`); }
+  if(fx.attr) for(const k in fx.attr){ S.attr[k]=Math.min(100,S.attr[k]+fx.attr[k]); gained.push(`${ATTR_NAME[k]} +${fx.attr[k]}`); }
+  log(`在星光商场买了「${it.nm}」（${fmtMoney(it.price)}）${gained.length?"，"+gained.join("、"):""}。`,"good");
+  toast(`🛍️ 买到了「${it.nm}」：${gained.join("、")||"心情不错"}`,"good");
+  renderShop(); renderAll(); saveGame(false);
+}
+function closeShop(){ $("ov-shop").classList.remove("on"); afterAction(); }
+
+/* ---------------- 行动 ---------------- */
+const ACTIONS = [
+  {id:"vocal_t", nm:"声乐课",   ico:"🎤", ds:"音游小游戏 → 唱功提升", cost:800,  game:true, lock:null,
+    run(){ trainingGame("music","vocal","声乐课"); } },
+  {id:"dance_t", nm:"舞蹈练习", ico:"💃", ds:"节奏小游戏 → 舞蹈提升", cost:0,   game:true, lock:null,
+    run(){ trainingGame("dance","dance","舞蹈练习"); } },
+  {id:"rap_t",   nm:"RAP 特训", ico:"🎧", ds:"RAP +2~4，体力-10",  cost:0,    lock:null,
+    run(){ gain("rap",rand(2,4)); stamina(-10); log("写了一整天的歌词，flow 越来越顺了。"); afterAction(); } },
+  {id:"looks_t", nm:"形象管理", ico:"💄", ds:"SPA 小游戏 → 颜值提升", cost:1500, game:true, lock:null,
+    run(){
+      openMinigame("bubble",(q)=>{
+        const g=Math.max(1,Math.round(q*4));
+        gain("looks",g);
+        S.mood=Math.min(100,S.mood+6);
+        log(`做了一次 SPA，皮肤状态和气色都好了，颜值 +${g}、心情 +6。`,"good");
+        S.stamina=Math.max(0,S.stamina-6);
+        afterAction();
+      });
+    } },
+  {id:"variety_t",nm:"综艺课",  ico:"😄", ds:"综艺感 +1~3，体力-8", cost:600, lock:null,
+    run(){ gain("variety",rand(1,3)); stamina(-8); log("对着镜子练习梗和表情包，综艺感 up！"); afterAction(); } },
+  {id:"rest",    nm:"休息一天", ico:"🛌", ds:"体力+30 心情+10",    cost:0,    lock:null,
+    run(){ S.stamina=Math.min(100,S.stamina+30); S.mood=Math.min(100,S.mood+10); log("睡了个人事不省的好觉，满血复活。","good"); afterAction(); } },
+  {id:"shop",    nm:"购物解压", ico:"🛍️", ds:"逛商场买东西，花钱换属性", cost:0,    game:true, lock:null,
+    run(){ openShop(); } },
+  {id:"weibo",   nm:"发营业微博",ico:"📣", ds:"涨少量粉丝",         cost:0,    lock:null,
+    run(){ post("今天也要努力营业！爱你们哟 💕 #日常打卡#"); addFanComments(S.posts[0],rand(2,4));
+      composeEffects("今天也要努力营业！爱你们哟 💕 #日常打卡#"); afterAction(); } },
+  {id:"live",    nm:"开直播",   ico:"🎥", ds:"涨粉 + 打赏",        cost:0,    lock:null,
+    run(){ const f=Math.floor(S.fans*0.02)+rand(100,800)+S.attr.variety*8; addFans(f);
+      const tip=rand(500,2000); addPop(1); S.money+=tip; stamina(-8); S.fanMood=Math.min(100,S.fanMood+5);
+      post("直播 slice：唱歌跑调被粉丝做成表情包了 😭");
+      log(`直播两小时，涨粉 ${fmtNum(f)}，打赏 ${fmtMoney(tip)}。`); afterAction(); } },
+  {id:"magazine",nm:"拍时尚大片",ico:"📸", ds:"人气+2 颜值+1",     cost:3000, lock:p=>p>=25,
+    run(){ addPop(2); gain("looks",1); stamina(-10); post("时尚大片出炉！这组灯光和构图绝了 ✨");
+      log("为杂志拍摄封面大片，时尚资源 +1。","star"); afterAction(); } },
+  {id:"ads",     nm:"接广告代言",ico:"💼", ds:"赚一大笔钱",        cost:0,    lock:p=>p>=40,
+    run(){ const m=5000+Math.floor(S.popularity*300)+rand(0,3000); S.money+=m; addPop(1); stamina(-12);
+      post("官宣新代言！这次的 brief 我很喜欢，冲 🚀"); log(`接下品牌代言，进账 ${fmtMoney(m)}。`,"good"); afterAction(); } },
+  {id:"show",    nm:"上综艺",   ico:"📺", ds:"综艺感+2 人气+3",    cost:0,    lock:p=>p>=30,
+    run(){ gain("variety",2); addPop(3); stamina(-15);
+      if(rand(1,10)+Math.floor(S.attr.variety/10)>=7){ addFans(Math.floor(S.fans*0.05)+rand(500,3000));
+        log("综艺里贡献了名场面，播出后疯狂圈粉！","star"); post("我出名场面了？？热搜居然是我自己 😳"); }
+      else log("综艺表现平平，但还是混了个脸熟。"); afterAction(); } },
+  {id:"single",  nm:"发单曲",   ico:"🎵", ds:"出道/人气大涨",      cost:6000, lock:p=>avgSkill()>=35,
+    run(){ if(!S.debut){ debutEvent(); return; }
+      addPop(rand(3,6)); const f=Math.floor(S.fans*0.08)+rand(2000,8000); addFans(f); stamina(-15);
+      S.fanMood=Math.min(100,S.fanMood+10); S.works++;
+      post(`新单曲《${pick(SONG_NAMES)}》正式上线，请多支持 🎧`);
+      log(`新单曲发布！粉丝 +${fmtNum(f)}，人气大涨。`,"star");
+      if(S.popularity>=45) hotAdd(`#${S.name} 新歌#`); afterAction(); } },
+  {id:"album",   nm:"发专辑",   ico:"💿", ds:"超大人气与粉丝回报",  cost:20000, lock:p=>p>=50&&S.debut,
+    run(){ addPop(rand(5,8)); const f=Math.floor(S.fans*0.15)+rand(8000,30000); addFans(f);
+      stamina(-20); S.works++; S.money+=Math.floor(S.fans*0.02); S.fanMood=Math.min(100,S.fanMood+12);
+      post(`首张迷你专辑《${pick(ALBUM_NAMES)}》预告公开，倒计时 3 天 ⏰`);
+      log(`新专辑发布，销量喜人！粉丝 +${fmtNum(f)}。`,"star"); hotAdd(`#${S.name} 新专辑#`); afterAction(); } },
+  {id:"concert", nm:"开演唱会", ico:"🏟️", ds:"梦想舞台！粉丝狂涨",  cost:50000, lock:p=>p>=70&&S.debut,
+    run(){ addPop(rand(4,7)); const f=Math.floor(S.fans*0.2)+rand(10000,50000); addFans(f);
+      stamina(-25); S.mood=Math.min(100,S.mood+15); S.works++; S.fanMood=Math.min(100,S.fanMood+15);
+      S.money+=Math.floor(S.fans*0.05)+20000;
+      post("万人合唱的瞬间，我哭得唱不下去了…谢谢你们 💗");
+      log(`演唱会圆满落幕！粉丝 +${fmtNum(f)}。`,"star"); hotAdd(`#${S.name} 演唱会#`); afterAction(); } },
+];
+
+function doAction(a){
+  if(S.ap<=0){ toast("行动点不足，结束本周吧","bad"); return; }
+  if(a.cost>S.money){ toast("金钱不足！","bad"); return; }
+  S.money-=a.cost; S.ap--; renderAll();
+  a.run();
+  if(!anyOverlay()) afterAction();
+}
+function afterAction(){ renderAll(); saveGame(false); maybeEndWeek(); }
+
+/* ---------------- 周结算 ---------------- */
+function endWeek(){
+  if(!S || anyOverlay()) return;
+  const moodFactor=0.6+S.fanMood/100*0.8;
+  const base=Math.floor(S.popularity*S.popularity*1.2*moodFactor+rand(0,300));
+  const luckBonus=Math.random()*100<S.attr.luck?Math.floor(base*0.5):0;
+  addFans(base+luckBonus);
+  if(luckBonus) log(`本周运气爆棚，涨粉额外 +${fmtNum(luckBonus)}！`,"good");
+  S.money+=S.comp.salary;
+  S.stamina=Math.min(100,S.stamina+15);
+  let moodDelta=0;
+  if(S.popularity>=70) moodDelta-=2;
+  if(S.stamina<30) moodDelta-=6;
+  if(S.stamina>=70) moodDelta+=3;
+  S.mood=Math.max(0,Math.min(100,S.mood+moodDelta));
+  let fmDelta=-4;
+  if(S.weeklyReplies>=3) fmDelta+=9; else if(S.weeklyReplies>=1) fmDelta+=4;
+  if(S.posts.some(p=>p.w===S.week)) fmDelta+=3;
+  if(S.fanMood<20&&Math.random()<0.25){ log("粉丝情绪低迷，有老粉在超话发帖表达失望…","bad"); addFans(-Math.floor(S.fans*0.01)); }
+  S.fanMood=Math.max(0,Math.min(100,S.fanMood+fmDelta));
+  if(S.mood<=5){ gameOver("burnout"); return; }
+  if(!S.debut && S.comp.strict && S.week%4===0){
+    const score=Math.floor(avgSkill()+S.attr.looks*0.3+S.attr.variety*0.3);
+    const need=30+Math.floor(S.week/4)*10;
+    if(score>=need){ log(`月度考核通过！（评分 ${score} / ${need}）`,"good"); addPop(2); toast("考核通过！","good"); }
+    else{ S.examFails++;
+      log(`月度考核未通过…（评分 ${score} / ${need}）社长脸色很难看。`,"bad");
+      if(S.examFails>=2){ gameOver("fired"); return; }
+      showModal("⚠️ 考核危机","你已经连续一次考核不达标，社长下了最后通牒：下次再不过，就收拾东西走吧！",
+        [{t:"知道了，我会拼命练习的",fn:()=>{S.mood-=5;closeModal();afterWeek();}}]);
+      return; }
+  }
+  afterWeek();
+}
+function afterWeek(){
+  S.week++;
+  const endKey=checkEnding();
+  if(endKey){ gameOver(endKey); return; }
+  const n=rand(8,14);
+  for(let i=0;i<n;i++) pushFanMsg();
+  S.weeklyReplies=0; S.replyQuota=5; S.postBoost=3; S.bubbleFilter=null;
+  if(Math.random()<0.5){ showEvent(pick(EVENTS)()); return; }
+  phaseCheckPass(); finishWeek();
+}
+function phaseCheckPass(){
+  const old=phaseOf(S._lastPop??0).nm, now=phaseOf(S.popularity).nm;
+  if(old!==now && PHASES.find(p=>p.nm===now).min>0){
+    log(`🎉 阶段晋升：你现在是「${now}」了！`,"star");
+    hotAdd(`#${S.name} 人气飙升#`);
+    S._lastPop=S.popularity;
+    showModal("🌟 人气飙升",`你的名字开始频繁出现在热搜上，粉丝数突破 ${fmtNum(S.fans)}！你已晋升为「${now}」。粉丝团「${S.fanclub}」的应援声越来越响。`,
+      [{t:"继续冲！",fn:()=>{S.mood=Math.min(100,S.mood+10);closeModal();finishWeek();}}]);
+    return true;
+  }
+  S._lastPop=S.popularity; return false;
+}
+function finishWeek(){ S.ap=5; renderAll(); saveGame(false); }
+
+/* ---------------- 出道 ---------------- */
+function debutEvent(){
+  showModal("🎉 出道机会！",`公司通知：决定让你以单曲《${pick(SONG_NAMES)}》正式出道！出道舞台就在下周。粉丝团「${S.fanclub}」要诞生啦！`,
+    [{t:"走上舞台，实现梦想！",fn:()=>{
+      S.debut=true; S.works++; addPop(8);
+      const f=Math.floor(S.fans*0.3)+rand(3000,15000); addFans(f); S.fanMood=Math.min(100,S.fanMood+15);
+      hotAdd(`#${S.name} 出道#`);
+      post(`正式出道！我会成为让你们骄傲的偶像 💗 #${S.fanclub}#`);
+      addFanComments(S.posts[0],4);
+      log(`正式出道！首支单曲引发关注，粉丝 +${fmtNum(f)}！`,"star");
+      toast("🎊 恭喜出道！","good");
+      closeModal(); S._lastPop=S.popularity; finishWeek();
+    }}]);
+}
+
+/* ---------------- 事件 ---------------- */
+const EVENTS=[
+  ()=>({t:"绯闻疑云",x:"狗仔拍到深夜和神秘人同行，绯闻冲上热搜，评论区吵翻了天。",
+    ch:[{t:"发声明澄清（人气 -3）",fn(){addPop(-3);addFans(-Math.floor(S.fans*0.03));log("发布澄清声明，风波平息但掉了一波粉。","bad");}},
+      {t:"冷处理，让子弹飞一会儿",fn(){ if(rand(1,10)+Math.floor(S.attr.luck/10)>=6){log("风波自然消退，还因『淡定』人设圈了波路人好感。","good");addPop(1);} else {addPop(-2);log("冷处理被解读为默认，人气下滑。","bad");} }}]}),
+  ()=>({t:"黑粉攻击",x:`水军刷黑话题，#${S.name} 滚出娱乐圈# 短暂上升，粉丝团紧急控评。`,
+    ch:[{t:"律师函警告（-¥2000）",fn(){S.money-=2000;log("发出律师函，黑粉消停了（-¥2000）。");}},
+      {t:"发练功房视频回应",fn(){addPop(1);post("练功房 12 小时实录，黑子随便看 💪");S.fanMood=Math.min(100,S.fanMood+5);log("练功视频收获好评，粉丝更团结了。","good");}}]}),
+  ()=>({t:"粉丝接机",x:"数百名粉丝举着你的应援色灯牌在机场等你，齐声喊你的名字。",
+    ch:[{t:"停下来打招呼（体力 -10）",fn(){stamina(-10);S.mood=Math.min(100,S.mood+12);S.fanMood=Math.min(100,S.fanMood+8);log("和粉丝互动了十分钟，今天是最幸福的爱豆。","good");}},
+      {t:"低调快走",fn(){S.fanMood=Math.max(0,S.fanMood-3);log("戴上口罩快速离场，粉丝理解但有点失落。");}}]}),
+  ()=>({t:"制作人赏识",cond:()=>S.attr.vocal>=50, x:"一位金牌制作人在试音时注意到你的音色，主动交换了联系方式。",
+    ch:[{t:"虚心求教（唱功 +3）",fn(){gain("vocal",3);log("金牌制作人指点了几句，唱功突飞猛进！","good");}},
+      {t:"加个好友以后再说",fn(){log("互留联系方式，也许以后会有合作。");}}]}),
+  ()=>({t:"身体警报",cond:()=>S.stamina<35, x:"连续高强度工作后，你在洗手间晕倒。医生要求静养两周。",
+    ch:[{t:"乖乖静养（体力+50 心情+8）",fn(){S.stamina=Math.min(100,S.stamina+50);S.mood=Math.min(100,S.mood+8);log("住院静养了一周，身体恢复了不少。","good");}},
+      {t:"偷跑出去工作（运气判定）",fn(){ if(rand(1,10)+Math.floor(S.attr.luck/10)>=7){log("没被发现，偷偷完成了一个通告。","good");} else {addPop(-2);S.mood-=10;log("被拍到病容上热搜，粉丝心疼又生气。","bad");} }}]}),
+  ()=>({t:"综艺邀约",cond:()=>S.popularity>=35, x:"一档大热综艺向你抛出橄榄枝，但录制档期和练习时间冲突。",
+    ch:[{t:"接下邀约（人气 +4，体力 -20）",fn(){addPop(4);stamina(-20);log("综艺录制顺利，导演夸你有综艺感。","good");}},
+      {t:"推掉，专注练功（唱功/舞蹈 +2）",fn(){gain("vocal",2);gain("dance",2);log("拒绝了综艺，泡在练习室里。","good");}}]}),
+  ()=>({t:"慈善夜邀请",cond:()=>S.popularity>=50, x:"慈善晚会邀请你献唱，众多业界大佬都会出席。",
+    ch:[{t:"精心准备（-¥3000，人气 +3）",fn(){S.money-=3000;addPop(3);log("慈善夜演出广受好评，业界口碑 +1。","star");}},
+      {t:"婉拒",fn(){log("婉拒了邀请，专注眼前的工作。");}}]}),
+  ()=>({t:"公司资源竞争",cond:()=>S.comp.id!=="small", x:"公司有一个高端品牌合作名额，需要内部竞标。",
+    ch:[{t:"全力争取（-¥5000，人气 +2）",fn(){S.money-=5000;addPop(2);log("拿下品牌合作，曝光度提升。","good");}},
+      {t:"让给队友",fn(){S.mood=Math.min(100,S.mood+8);log("大度让出资源，团队氛围更融洽了。","good");}}]}),
+  ()=>({t:"私生饭风波",cond:()=>S.msgs.some(m=>m.tag==="私生饭"), x:"有私生饭跟踪到宿舍楼下，事情在网上发酵，粉丝团要求公司表态。",
+    ch:[{t:"公开呼吁理智追星",fn(){addPop(1);S.fanMood=Math.min(100,S.fanMood+6);post("请给我一点私人空间，也请大家理智追星 🙏");log("真诚的呼吁获得好评，粉丝更团结了。","good");}},
+      {t:"交给公司处理",fn(){S.fanMood=Math.max(0,S.fanMood-4);log("公司发了声明，但部分粉丝觉得你态度冷漠。","bad");}}]}),
+  ()=>({t:"粉丝二创爆火",cond:()=>S.popularity>=30, x:`粉丝团「${S.fanclub}」制作的二创混剪视频意外出圈，播放量破百万！`,
+    ch:[{t:"转发感谢粉丝",fn(){addPop(2);S.fanMood=Math.min(100,S.fanMood+8);addFans(rand(500,3000));post(`看到「${S.fanclub}」做的二创视频了…你们真的最有才华 💗`);log("转发二创视频，粉丝深受鼓舞，路粉涌入。","good");}},
+      {t:"低调不转发",fn(){S.fanMood=Math.max(0,S.fanMood-2);log("你保持低调，但粉丝有点小遗憾。");}}]}),
+  ()=>({t:"泡泡截图风波",x:"你的一条泡泡回复被截图传播，大家都在讨论你的『宠粉』人设。",
+    ch:[{t:"顺势营业，加更泡泡",fn(){addPop(2);S.fanMood=Math.min(100,S.fanMood+10);pushFanMsg();log("连夜加更泡泡，宠粉人设稳了！","good");}},
+      {t:"低调不回应",fn(){log("你选择不回应，风波自然平息。");}}]}),
+  ()=>({t:"地下 LIVEHOUSE 之约",x:"练习室门口有人留下名片：『地下 LIVEHOUSE 缺一个嘉宾，今晚就来。』",
+    ch:[{t:"去唱一场",fn(){addPop(1);S.mood=Math.min(100,S.mood+10);gain(pick(["vocal","dance","rap"]),1);log("在地下 livehouse 玩了一晚，找回了初心。","good");}},
+      {t:"不感兴趣",fn(){log("婉拒了地下演出的邀约。");}}]}),
+];
+function showEvent(ev){
+  const chs=ev.ch.map(c=>({t:c.t,fn:()=>{c.fn();closeModal();phaseCheckPass();finishWeek();}}));
+  showModal("⚡ 突发事件",ev.x,chs);
+}
+function showModal(title,text,choices){
+  $("ev-title").textContent=title; $("ev-text").textContent=text;
+  const box=$("ev-choices"); box.innerHTML="";
+  choices.forEach(c=>{ const b=document.createElement("button"); b.className="choice"; b.textContent=c.t;
+    b.onclick=c.fn; box.appendChild(b); });
+  $("ov-event").classList.add("on");
+}
+function closeModal(){ $("ov-event").classList.remove("on"); }
+
+/* ---------------- 结局 ---------------- */
+const ENDINGS={
+  top:{emoji:"🏆",t:"顶流传奇",x:"你的名字家喻户晓，演唱会门票秒空，代言接到手软。粉丝团「{fc}」的灯牌汇成星海。聚光灯下，你终于成为了自己曾经仰望的那颗星。"},
+  solid:{emoji:"🌟",t:"实力长青",x:"你或许没有站上最顶端，但凭借扎实的实力和稳定的作品，你成为了乐坛常青树，粉丝团「{fc}」陪你走过了漫长岁月。"},
+  influ:{emoji:"📱",t:"网红偶像",x:"你找到了属于自己的赛道——直播间和短视频。虽不是传统意义的巨星，但你和「{fc}」们活得开心，也养活了一整个团队。"},
+  fade:{emoji:"😢",t:"查无此人",x:"热度散去，公司不再给你安排行程。你默默收拾好行李，离开了那栋装满梦想的大楼。也许…换个方式继续唱歌？"},
+  fired:{emoji:"💔",t:"提前解约",x:"连续的考核失败让公司失去了耐心。解约协议摆在面前，练习生生涯戛然而止。娱乐圈，比想象中残酷。"},
+  burnout:{emoji:"🛌",t:"身心透支",x:"长期高压让你的身体和心理都亮起了红灯。你决定暂停一切活动，先学会爱自己——这不是失败，只是中场休息。"},
+};
+function checkEnding(){
+  if(S.popularity>=90&&S.fans>=2000000) return "top";
+  if(S.week>=40){ if(S.popularity>=60) return "solid"; if(S.popularity>=30) return "influ"; return "fade"; }
+  return null;
+}
+function gameOver(key){
+  const e=ENDINGS[key];
+  $("end-emoji").textContent=e.emoji;
+  $("end-title").textContent=`结局：${e.t}`;
+  $("end-text").textContent=e.x.replace("{fc}",S.fanclub);
+  $("end-stats").innerHTML=`
+    <div class="mini"><div class="lb">生涯周数</div><div class="vl">${S.week}</div></div>
+    <div class="mini"><div class="lb">最终人气</div><div class="vl">${S.popularity}</div></div>
+    <div class="mini"><div class="lb">最终粉丝</div><div class="vl">${fmtNum(S.fans)}</div></div>
+    <div class="mini"><div class="lb">作品数量</div><div class="vl">${S.works}</div></div>`;
+  try{ localStorage.removeItem("idol_sim_save"); }catch(e){} refreshSaveHint();
+  $("ov-end").classList.add("on");
+}
+
+/* ================= 存档：只有一个 key，点了就存，下次打开自动接着玩 ================= */
+const LS_KEY="idol_sim_save", SAVE_VER=6;
+let _memSave=null, _warnOnce=false;
+
+function getStore(kind){
+  try{ return kind==="local" ? window.localStorage : window.sessionStorage; }catch(e){ return null; }
+}
+/* 存档里不放图片/视频：体积太大会撑爆浏览器 5MB 配额，这正是之前"保存失败"的根源 */
+function slimSave(src){
+  const c=JSON.parse(JSON.stringify(src));
+  c.posts=(Array.isArray(c.posts)?c.posts:[]).slice(0,20).map(p=>({
+    id:p.id,w:p.w,t:p.t,likes:p.likes||0,liked:!!p.liked,reposted:!!p.reposted,
+    seedLikes:p.seedLikes||0,img:null,videoUrl:null,comments:(p.comments||[]).slice(0,20)
+  }));
+  c.log=(Array.isArray(c.log)?c.log:[]).slice(0,60);
+  c.msgs=(Array.isArray(c.msgs)?c.msgs:[]).slice(-30);
+  c.hot=(Array.isArray(c.hot)?c.hot:[]).slice(0,7);
+  delete c.pos; delete c.poss; delete c.comp;   // 只留 id，读档时按 id 还原对象
+  return c;
+}
+/* 写完立刻读回来比对：真的读得回来才算存成功 */
+function writeSave(str){
+  for(const kind of ["local","session"]){
+    const st=getStore(kind);
+    if(!st) continue;
+    try{
+      st.setItem(LS_KEY,str);
+      if(st.getItem(LS_KEY)===str) return kind;
+    }catch(e){}
+  }
+  return null;
+}
+function readSave(){
+  for(const kind of ["local","session"]){
+    const st=getStore(kind);
+    if(!st) continue;
+    try{ const raw=st.getItem(LS_KEY); if(raw) return {raw,where:kind}; }catch(e){}
+  }
+  if(_memSave) return {raw:_memSave,where:"memory"};
+  return null;
+}
+function clearSave(){
+  for(const kind of ["local","session"]){
+    const st=getStore(kind); if(!st) continue;
+    try{ st.removeItem(LS_KEY); }catch(e){}
+  }
+  _memSave=null;
+}
+/* 唯一的保存入口 */
+function saveGame(manual){
+  if(!S) return false;
+  S.savedAt=Date.now(); S.ver=SAVE_VER;
+  let str="";
+  try{ str=JSON.stringify(slimSave(S)); }
+  catch(e){ if(manual) toast("存档失败：数据异常，请重开一局","bad"); return false; }
+  _memSave=str;
+  const where=writeSave(str);
+  const ok=!!where;
+  if(manual){
+    const btn=document.getElementById("btn-save");
+    if(ok){
+      if(btn){ btn.textContent="✅ 已存档"; setTimeout(()=>{ if(btn) btn.textContent="💾 存档"; },1600); }
+      toast(`💾 已存档（第 ${S.week} 周），下次打开会自动接着玩`,"good");
+    }else{
+      toast("⚠️ 这个窗口不让网页保存数据（无痕模式或内嵌预览）。请用 Chrome / Edge 直接打开本页网址再玩","bad");
+    }
+  }else if(!ok && !_warnOnce){
+    _warnOnce=true;
+    toast("⚠️ 当前窗口无法保存进度，请用浏览器直接打开本页网址","bad");
+  }
+  return ok;
+}
+function flushSaveOnExit(){
+  if(!S) return;
+  try{ S.savedAt=Date.now(); writeSave(JSON.stringify(slimSave(S))); }catch(e){}
+}
+window.addEventListener("pagehide",flushSaveOnExit);
+window.addEventListener("beforeunload",flushSaveOnExit);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") flushSaveOnExit(); });
+
+function hydrate(d){
+  if(!d||typeof d!=="object"||!d.name) throw new Error("存档里没有角色信息");
+  S=d;
+  S.msgs=Array.isArray(S.msgs)?S.msgs:[]; S.msgs.forEach(m=>{ m.fresh=false; });
+  S.posts=Array.isArray(S.posts)?S.posts:[];
+  S.posts.forEach(p=>{ p.comments=Array.isArray(p.comments)?p.comments:[]; p.img=p.img||null; p.videoUrl=p.videoUrl||null; });
+  S.log=Array.isArray(S.log)?S.log:[];
+  S.hot=Array.isArray(S.hot)?S.hot:[];
+  /* 定位、公司按 id 还原成对象 */
+  const ids = Array.isArray(S.posId)?S.posId:(S.posId?[S.posId]:[POSITIONS[0].id]);
+  S.poss = ids.map(id=>POSITIONS.find(p=>p.id===id)).filter(Boolean);
+  if(!S.poss.length) S.poss=[POSITIONS[0]];
+  S.pos = S.poss[0];
+  S.posId = S.poss.map(p=>p.id);
+  S.comp = COMPANIES.find(c=>c.id===S.compId) || COMPANIES[0];
+  S.compId = S.comp.id;
+  if(typeof S.week!=="number") S.week=1;
+  if(typeof S.fans!=="number") S.fans=1000;
+  if(typeof S.attr!=="object"||!S.attr) throw new Error("存档属性数据异常");
+  ["vocal","dance","rap","looks","variety","luck"].forEach(k=>{ if(typeof S.attr[k]!=="number") S.attr[k]=8; });
+  ["stamina","mood","money","popularity","fanMood","ap","works","examFails","replyQuota","postBoost","totalReplies","week"].forEach(k=>{
+    if(typeof S[k]!=="number") S[k]= (k==="stamina"?100:k==="mood"?70:k==="ap"?5:k==="replyQuota"?5:k==="postBoost"?3:k==="week"?1:0);
+  });
+  if(typeof S.fanclub!=="string"||!S.fanclub) S.fanclub="小星星";
+  if(typeof S.debut!=="boolean") S.debut=false;
+  if(typeof S.color!=="string"||!S.color) S.color=DEFAULT_COLOR;
+}
+/* 标题页的「读取存档」按钮 */
+function loadSave(){
+  const r=readSave();
+  if(!r){ toast("还没有存档哦，先点「开始新游戏」","bad"); return; }
+  let d=null;
+  try{ d=JSON.parse(r.raw); }catch(e){ toast("存档数据损坏了，只能重新开一局","bad"); return; }
+  try{ hydrate(d); }
+  catch(e){ toast("存档读不出来："+e.message,"bad"); return; }
+  applyColor(S.color||DEFAULT_COLOR);
+  enterGame(false);
+  toast(`📂 读取成功：${S.name} · 第 ${S.week} 周`,"good");
+}
+/* 打开页面就自动接着上次的进度 */
+function autoRestore(){
+  const r=readSave();
+  if(!r) return false;
+  let d=null;
+  try{ d=JSON.parse(r.raw); }catch(e){ return false; }
+  try{ hydrate(d); }catch(e){ return false; }
+  applyColor(S.color||DEFAULT_COLOR);
+  enterGame(false);
+  toast(`💾 已接着上次的进度：${S.name} · 第 ${S.week} 周`,"good");
+  return true;
+}
+/* 标题页的状态文字 */
+function refreshSaveHint(){
+  const btn=document.getElementById("btn-load");
+  const info=document.getElementById("save-state");
+  if(!btn||!info) return;
+  const r=readSave();
+  if(!r){
+    btn.textContent="📂 读取存档";
+    info.innerHTML="暂时没有存档。点上面的「开始新游戏」开始，之后会自动保存。";
+    return;
+  }
+  let d=null;
+  try{ d=JSON.parse(r.raw); }catch(e){}
+  if(!d||!d.name){
+    btn.textContent="📂 读取存档";
+    info.innerHTML="检测到一条损坏的存档，建议直接开始新游戏。";
+    return;
+  }
+  const t=d.savedAt?new Date(d.savedAt):null;
+  btn.textContent="📂 继续上次的进度";
+  info.innerHTML=`存档：${d.name} · 第 ${d.week||1} 周 · ${fmtNum(d.fans||0)} 粉丝`
+    +(t?`　（${t.getMonth()+1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")} 保存）`:"");
+}
+/* ---------------- 流程 ---------------- */
+function showScreen(id){ ["screen-title","screen-create","screen-game"].forEach(s=>$(s).style.display=s===id?"block":"none");
+  $("screen-title").style.minHeight=id==="screen-title"?"100vh":"0"; }
+function startCreate(){
+  cStep=1; cSel={gender:null,poss:[],comp:null,color:null};
+  cPts={vocal:0,dance:0,rap:0,looks:0,variety:0,luck:0}; cAvatarImg=null;
+  $("inp-name").value=""; $("inp-fanclub").value=""; $("inp-color").value=DEFAULT_COLOR;
+  applyColor(DEFAULT_COLOR); renderCreate(); showScreen("screen-create");
+}
+function pickColor(col){ cSel.color=col; applyColor(col); renderCreate(); }
+function togglePos(id){
+  const i=cSel.poss.indexOf(id);
+  if(i>=0) cSel.poss.splice(i,1);
+  else if(cSel.poss.length>=4){ toast("最多选 4 个定位哦","bad"); return; }
+  else cSel.poss.push(id);
+  renderCreate();
+}
+function renderCreate(){
+  $("cstep1").style.display=cStep===1?"block":"none";
+  $("cstep2").style.display=cStep===2?"block":"none";
+  $("cstep3").style.display=cStep===3?"block":"none";
+  $("cstep4").style.display=cStep===4?"block":"none";
+  $("btn-prev").style.visibility=cStep===1?"hidden":"visible";
+  $("btn-next").textContent=cStep===4?"🎬 开始偶像生涯":"下一步 →";
+  $("step-dots").innerHTML=[1,2,3,4].map(i=>`<div class="sdot ${i<=cStep?"on":""}"></div>`).join("");
+  const g=$("opt-gender");
+  if(!g.innerHTML) g.innerHTML=[{id:"女",ico:"👧"},{id:"男",ico:"👦"}].map(o=>
+    `<div class="opt" data-id="${o.id}" onclick="cSel.gender='${o.id}';renderCreate()"><div class="ico">${o.ico}</div><div class="nm">${o.id}</div></div>`).join("");
+  [...g.children].forEach(el=>el.classList.toggle("sel",cSel.gender===el.dataset.id));
+  const p=$("opt-pos");
+  if(!p.innerHTML) p.innerHTML=POSITIONS.map(o=>`<div class="opt" data-id="${o.id}" onclick="togglePos('${o.id}')">
+    <div class="ico">${o.ico}</div><div class="nm">${o.nm}</div><div class="ds">${o.ds}</div></div>`).join("");
+  [...p.children].forEach(el=>el.classList.toggle("sel",cSel.poss.includes(el.dataset.id)));
+  const c=$("opt-comp");
+  if(!c.innerHTML) c.innerHTML=COMPANIES.map(o=>`<div class="opt" data-id="${o.id}" onclick="cSel.comp='${o.id}';renderCreate()">
+    <div class="ico">${o.ico}</div><div class="nm">${o.nm}</div><div class="ds">${o.ds}</div></div>`).join("");
+  [...c.children].forEach(el=>el.classList.toggle("sel",cSel.comp===el.dataset.id));
+  const cr=$("opt-color");
+  if(!cr.innerHTML) cr.innerHTML=COLORS.map(col=>`<div class="color-dot ${cSel.color===col?"sel":""}" data-c="${col}" style="background:${col}" onclick="pickColor('${col}')"></div>`).join("");
+  [...cr.children].forEach(el=>el.classList.toggle("sel",cSel.color===el.dataset.c));
+  const ap=$("c-ava");
+  if(cAvatarImg) ap.innerHTML=`<img src="${cAvatarImg}">`;
+  else { ap.textContent = cSel.gender==="女"?"👧":cSel.gender==="男"?"👦":"🌟"; }
+  if(cStep===4){
+    const left=PT_TOTAL-Object.values(cPts).reduce((a,b)=>a+b,0);
+    $("pt-left").textContent=`剩余 ${left} 点`;
+    $("pt-rows").innerHTML=ATTRS.map(k=>`<div class="pt-row"><div class="nm">${ATTR_NAME[k]}</div>
+      <button class="pt-btn" onclick="ptMinus('${k}')">−</button>
+      <div class="pt-val">${cPts[k]}</div>
+      <button class="pt-btn" onclick="ptPlus('${k}')">＋</button><span class="pt-cap">上限 ${PT_CAP}</span></div>`).join("");
+  }
+}
+function ptPlus(k){ const left=PT_TOTAL-Object.values(cPts).reduce((a,b)=>a+b,0);
+  if(left<=0||cPts[k]>=PT_CAP) return; cPts[k]++; renderCreate(); }
+function ptMinus(k){ if(cPts[k]<=0) return; cPts[k]--; renderCreate(); }
+function createNext(){
+  if(cStep===1){
+    if(!$("inp-name").value.trim()){ toast("请输入艺名哦","bad"); return; }
+    if(!cSel.gender){ toast("请选择性别","bad"); return; }
+    S_name_tmp=$("inp-name").value.trim(); cStep=2;
+  } else if(cStep===2){
+    if(!cSel.poss.length){ toast("请至少选择一个团队定位","bad"); return; }
+    if(!cSel.comp){ toast("请选择公司","bad"); return; }
+    cStep=3;
+  } else if(cStep===3){ cStep=4; }
+  else {
+    const left=PT_TOTAL-Object.values(cPts).reduce((a,b)=>a+b,0);
+    if(left>0){ toast(`还有 ${left} 点天赋点未分配`,"bad"); return; }
+    initGame(S_name_tmp, $("inp-fanclub").value.trim()||"小星星"); return;
+  }
+  renderCreate();
+}
+function createPrev(){ if(cStep>1){cStep--; renderCreate();} }
+
+function initGame(name,fanclub){
+  const poss=cSel.poss.map(id=>POSITIONS.find(p=>p.id===id));
+  const pos=poss[0];
+  const comp=COMPANIES.find(c=>c.id===cSel.comp);
+  S={
+    name, gender:cSel.gender, posId:poss.map(p=>p.id), compId:comp.id, pos, poss, comp, fanclub,
+    color:cSel.color||DEFAULT_COLOR, avatarImg:cAvatarImg,
+    attr:{vocal:8,dance:8,rap:8,looks:25,variety:12,luck:12},
+    stamina:100, mood:70, fans:comp.fans, money:comp.money,
+    popularity:0, fanMood:60, week:1, ap:5, works:0, debut:false,
+    examFails:0, weeklyReplies:0, replyQuota:5, postBoost:3, totalReplies:0, bubbleFilter:null,
+    log:[], posts:[], hot:[], msgs:[], _lastPop:0,
+  };
+  const POS_W=[1,0.7,0.5,0.35];
+  poss.forEach((p,i)=>{ const w=POS_W[Math.min(i,POS_W.length-1)];
+    for(const k in p.bonus){ const v=Math.max(1,Math.round(p.bonus[k]*w)); S.attr[k]+=v; }
+  });
+  for(const k in cPts) S.attr[k]+=cPts[k]*PT_BONUS;
+  ATTRS.forEach(k=>S.attr[k]=Math.min(100,S.attr[k]));
+  applyColor(S.color);
+  log(`你以练习生身份签约了${comp.nm.split("（")[0]}，粉丝团「${fanclub}」即将集结！`,"star");
+  post(`大家好，我是${name}！我的粉丝团叫「${fanclub}」，请多多关照 ✨`);
+  addFanComments(S.posts[0],3);
+  for(let i=0;i<6;i++) pushFanMsg();
+  clearSave();
+  enterGame(true);
+}
+function enterGame(doSave){
+  showScreen("screen-game"); renderAll();
+  if(doSave!==false) saveGame(false);
+}
+function backToTitle(){ if(S) saveGame(false); showScreen("screen-title"); refreshSaveHint(); }
+
+/* ---------------- 绑定 ---------------- */
+$("inp-color").addEventListener("input",e=>{ cSel.color=e.target.value; applyColor(e.target.value); renderCreate(); });
+$("inp-avatar").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  compressImage(f,d=>{ cAvatarImg=d; renderCreate(); },200,0.72); e.target.value="";
+});
+bindPhoto("inp-photo",(img,video)=>{ if(img){pendingImg=img;pendingVideo=null;} else {pendingVideo=video;pendingImg=null;} renderComposePreview(); });
+bindPhoto("inp-video",(img,video)=>{ if(video){pendingVideo=video;pendingImg=null;} else {pendingImg=img;pendingVideo=null;} renderComposePreview(); });
+window.addEventListener("keydown",e=>{ if(e.key==="Enter"&&$("screen-create").style.display==="block") createNext(); });
+/* 打开页面：有存档就直接接着玩，没有再显示标题页 */
+if(!autoRestore()) refreshSaveHint();
+</script>
+</body>
+</html>
